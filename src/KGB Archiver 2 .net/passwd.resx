@@ -127,7 +127,7 @@
   </data>
   <assembly alias="mscorlib" name="mscorlib, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089" />
   <data name="tPasswd.MaxLength" type="System.Int32, mscorlib">
-    <value>32</value>
+    <value>256</value>
   </data>
   <data name="&gt;&gt;bCancel.ZOrder" xml:space="preserve">
     <value>1</value>

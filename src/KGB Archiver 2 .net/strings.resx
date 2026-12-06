@@ -214,4 +214,37 @@
   <data name="Yes" xml:space="preserve">
     <value>Yes</value>
   </data>
+  <data name="ThreadsAuto" xml:space="preserve">
+    <value>Automatic</value>
+  </data>
+  <data name="BlockDefault" xml:space="preserve">
+    <value>Default</value>
+  </data>
+  <data name="EncryptedArchiveList" xml:space="preserve">
+    <value>(the file list is encrypted - extract the archive to see it)</value>
+  </data>
+  <data name="DescZip" xml:space="preserve">
+    <value>ZIP (Deflate): the universal format that every program opens. No multithreading, no encryption stronger than the classic ZIP one.</value>
+  </data>
+  <data name="DescLegacy" xml:space="preserve">
+    <value>Archive format KGB2, compatible with the original KGB Archiver 2. A single thread; the slow, very strong PAQ algorithms.</value>
+  </data>
+  <data name="DescPAQ7" xml:space="preserve">
+    <value>PAQ7 in the new multithreaded format KGB3: the data are cut into blocks compressed in parallel (the more threads, the faster, with a slightly lower ratio). Encryption: AES-256-GCM with a PBKDF2 key, file names are encrypted too. Older versions of KGB Archiver cannot open it.</value>
+  </data>
+  <data name="DescPAQ7Compat" xml:space="preserve">
+    <value>PAQ7 in the old format KGB2: one thread, readable by the original KGB Archiver 2 (password: only the first 32 characters count, ANSI code page).</value>
+  </data>
+  <data name="DescPAQ8" xml:space="preserve">
+    <value>PAQ8L in the format KGB3: the best ratio of all algorithms (especially for text and documents), but very slow and memory hungry. Needs the multithreaded format.</value>
+  </data>
+  <data name="DescZSTD" xml:space="preserve">
+    <value>Zstandard in the format KGB3: very fast compression and extraction with a good ratio, an excellent choice for big data. Needs the multithreaded format.</value>
+  </data>
+  <data name="DescLevelPAQ8" xml:space="preserve">
+    <value>Levels (from Minimal): PAQ8L levels 1-8; Extreme and Maximum are the same as the level 8 (the highest).</value>
+  </data>
+  <data name="DescLevelZSTD" xml:space="preserve">
+    <value>Levels (from Minimal): Zstandard levels 1, 3, 5, 7, 9, 12, 15, 17, 19, 22.</value>
+  </data>
 </root>

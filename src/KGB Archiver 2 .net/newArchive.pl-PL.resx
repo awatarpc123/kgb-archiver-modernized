@@ -290,4 +290,28 @@ Przykład: %t</value>
   <data name="$this.Text" xml:space="preserve">
     <value>Nowe archiwum</value>
   </data>
+  <data name="tAdvanced.Text" xml:space="preserve">
+    <value>Zaawansowane</value>
+  </data>
+  <data name="gThreads.Text" xml:space="preserve">
+    <value>Wielowątkowość (format KGB3)</value>
+  </data>
+  <data name="lThreads.Text" xml:space="preserve">
+    <value>Wątki:</value>
+  </data>
+  <data name="lBlock.Text" xml:space="preserve">
+    <value>Rozmiar bloku:</value>
+  </data>
+  <data name="cCompat.Text" xml:space="preserve">
+    <value>Zgodny ze starym KGB Archiver 2 (wolniej, 1 wątek)</value>
+  </data>
+  <data name="gDesc.Text" xml:space="preserve">
+    <value>Wybrana metoda</value>
+  </data>
+  <data name="cAlgorithm.Items8" xml:space="preserve">
+    <value>PAQ8 (bardzo silna, wolna)</value>
+  </data>
+  <data name="cAlgorithm.Items9" xml:space="preserve">
+    <value>ZSTD (bardzo szybka)</value>
+  </data>
 </root>

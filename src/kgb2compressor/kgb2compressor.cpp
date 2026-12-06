@@ -20,6 +20,40 @@
 
 using namespace kgb2compressor;
 
+static wstring toW(String ^s){
+	IntPtr p = Runtime::InteropServices::Marshal::StringToHGlobalUni(s);
+	wstring r((wchar_t*)p.ToPointer());
+	Runtime::InteropServices::Marshal::FreeHGlobal(p);
+	return r;
+}
+
+static int parseInt(String ^s){
+	int r = 0;
+	try{ r = Int32::Parse(s, System::Globalization::CultureInfo::InvariantCulture); }catch(Exception ^){}
+	return r;
+}
+
+//text for the error codes of the KGB3 format (+ details from the engine)
+static String ^v3ErrorText(DWORD code){
+	const char *key = NULL;
+	switch((int)code){
+		case KGB_ERROR_AUTH_FAILED: key = "V3AuthFailed"; break;
+		case KGB_ERROR_CHECKSUM: key = "V3Checksum"; break;
+		case KGB_ERROR_NO_MEMORY: key = "V3NoMemory"; break;
+		case KGB_ERROR_BLOCK_DLL: key = "V3BlockDll"; break;
+		case KGB_ERROR_UNSUPPORTED: key = "V3Unsupported"; break;
+		case KGB_ERROR_BAD_PATH: key = "V3BadPath"; break;
+		case KGB_ERROR_IO: key = "V3IoError"; break;
+		case KGB_ERROR_INCOMPLETE: key = "V3Incomplete"; break;
+		case KGB_ERROR_BAD_ARGS: key = "V3BadArgs"; break;
+		default: return nullptr;
+	}
+	String ^t = getString(gcnew String(key));
+	if(kgbDetail().length() > 0)
+		t += L"\n\n" + gcnew String(kgbDetail().c_str());
+	return t;
+}
+
 bool isKGBArchive(wstring file){
 	//return true;
 	compressInfo cmsi;
@@ -427,7 +461,8 @@ int main(cli::array<System::String ^> ^args)
 	
 	char mode = 0; //0 - compress, 1 - decompress, 2 - test
 	char format = FORMAT_KGB; //0 - kgb, 1 - zip
-	wchar_t passwd[33] = {0}; // 32 chars + terminator (wcscpy below)
+	vector<pair<wstring, bool> > inputs; //what to compress: path, true = directory (the argument ended with a slash)
+	bool keepFull = false;
 	compressInfo cmsi;
 	//wstring destination;
 	bool openDir = false;
@@ -450,11 +485,14 @@ int main(cli::array<System::String ^> ^args)
 					break;
 				case L'f': format = (args[i][2] == L'k'? FORMAT_KGB : FORMAT_ZIP); break;
 				case L'p':
-					wcscpy(passwd, (wchar_t*)Runtime::InteropServices::Marshal::StringToHGlobalUni(args[i]->Substring(2, (args[i]->Length > 34? 32 : args[i]->Length-2))).ToPointer()); 
+					//the whole password (format v3 uses all of it, v1/v2 only the first 32 bytes in the ANSI code page)
 					cmsi.encryption.enabled = true;
-					cmsi.encryption.setPassword(passwd);
-					//MessageBox::Show(gcnew String((char*)cmsi.encryption.pass));
+					cmsi.encryption.setPasswordW(toW(args[i]->Substring(2)));
 					break;
+				case L'c': cmsi.compat = true; break;
+				case L'j': cmsi.threads = parseInt(args[i]->Substring(2)); break;
+				case L'B': cmsi.blockMiB = parseInt(args[i]->Substring(2)); break;
+				case L'k': keepFull = true; break;
 				case L'a': cmsi.algorithm = args[i][2] - L'0'; break;
 				case L'l': cmsi.algoMode = args[i][2] - L'0'; break;
 				case L's': cmsi.sfx = true; break;
@@ -472,10 +510,12 @@ int main(cli::array<System::String ^> ^args)
 								
 								if(!s)
 									break;
+								if(s->Length == 0)
+									continue;
 								if(s->Substring(s->Length-1) != gcnew String(L"\\") && s->Substring(s->Length-1) != gcnew String(L"/"))
-									cmsi.insertFile((wchar_t*)Runtime::InteropServices::Marshal::StringToHGlobalUni(s).ToPointer());
+									inputs.push_back(make_pair(toW(s), false));
 								else
-									cmsi.insertDir((wchar_t*)Runtime::InteropServices::Marshal::StringToHGlobalUni(s->Substring(0, s->Length-1)).ToPointer());
+									inputs.push_back(make_pair(toW(s->Substring(0, s->Length-1)), true));
 							}
 						}catch(Exception ^e){System::Windows::Forms::MessageBox::Show(e->ToString());}
 					}else{ //decompress or test
@@ -503,16 +543,29 @@ int main(cli::array<System::String ^> ^args)
 		}
 		if(mode == 0){//compress
 			if(args[i]->Substring(args[i]->Length-1) != gcnew String(L"\\") && args[i]->Substring(args[i]->Length-1) != gcnew String(L"/"))
-				cmsi.insertFile((wchar_t*)Runtime::InteropServices::Marshal::StringToHGlobalUni(args[i]).ToPointer());
+				inputs.push_back(make_pair(toW(args[i]), false));
 			else
-				cmsi.insertDir((wchar_t*)Runtime::InteropServices::Marshal::StringToHGlobalUni(args[i]->Substring(0, args[i]->Length-1)).ToPointer());
+				inputs.push_back(make_pair(toW(args[i]->Substring(0, args[i]->Length-1)), true));
 		}else{//decompress
 			if(cmsi.destination.length() == 0)
 				cmsi.destination = (wchar_t*)Runtime::InteropServices::Marshal::StringToHGlobalUni(args[i]).ToPointer();
 		}
 	}
 	
-	if(cmsi.archiveName.length() == 0 || (mode == 0 && cmsi.files.size() == 0) || (mode == 1 && cmsi.destination.length() == 0)){ //|| (mode == 2 && cmsi.archiveName.length() == 0) - no needed
+	if(mode == 0){
+		//the list of items to archive is built here, because the algorithm (and so the format) is known only now
+		bool v3 = (format == FORMAT_KGB && cmsi.wantV3());
+		for(size_t k = 0; k < inputs.size(); k++){
+			if(v3)
+				kgb3AddPath(cmsi, inputs[k].first, keepFull);
+			else if(inputs[k].second)
+				cmsi.insertDir(inputs[k].first);
+			else
+				cmsi.insertFile(inputs[k].first);
+		}
+	}
+
+	if(cmsi.archiveName.length() == 0 || (mode == 0 && cmsi.files.size() == 0 && cmsi.sources.size() == 0) || (mode == 1 && cmsi.destination.length() == 0)){ //|| (mode == 2 && cmsi.archiveName.length() == 0) - no needed
 		MessageBox::Show(getString("WrongArguments"), L"KGB Archiver 2");
 		return 0;
 	}
@@ -592,7 +645,14 @@ int main(cli::array<System::String ^> ^args)
 
 	if(fMain->DialogResult == DialogResult::Cancel){
 		stats->stop = true; // Thread::Abort() is not available on .NET Core
-		TerminateThread(hThread, 0);
+		bool engine3 = (format == FORMAT_KGB && (mode == 0 ? cmsi.wantV3() : cmsi.version == 3));
+		if(engine3){
+			//format v3: the engine stops its threads itself and deletes the unfinished archive
+			kgbCancelFlag() = 1;
+			if(WaitForSingleObject(hThread, 30000) == WAIT_TIMEOUT)
+				TerminateThread(hThread, 0);
+		}else
+			TerminateThread(hThread, 0);
 		
 		//MessageBox::Show(gcnew String(cmsi.archiveName.c_str()));
 		//BECAUSE OF _fcloseall() HANGS SOMETIMES
@@ -609,6 +669,14 @@ int main(cli::array<System::String ^> ^args)
 		GetExitCodeThread(hThread, &exitCode);
 		switch(exitCode){
 			case NULL: 
+				if(mode == 0 && cmsi.skippedPaths.size() > 0){
+					String ^list = L"";
+					for(size_t k = 0; k < cmsi.skippedPaths.size() && k < 10; k++)
+						list += L"\n" + gcnew String(cmsi.skippedPaths[k].c_str());
+					if(cmsi.skippedPaths.size() > 10)
+						list += L"\n...";
+					MessageBox::Show(String::Format(getString("V3Skipped"), cmsi.skippedPaths.size()) + list, L"KGB Archiver 2");
+				}
 				fMain2 = gcnew Form1;
 				//fMain->iTray = gcnew NotifyIcon;
 				fMain2->iTray->Icon = Drawing::Icon::FromHandle(((Drawing::Bitmap^)fMain2->iTrayList->Images[5])->GetHicon());
@@ -653,7 +721,12 @@ int main(cli::array<System::String ^> ^args)
 			case ERROR_ACCESS_DENIED:
 			case ERROR_SHARING_VIOLATION: MessageBox::Show(getString("AccessDenied"), L"KGB Archiver 2"); break; //occurs sometimes on vista 
 			case ERROR_INTERNAL: MessageBox::Show(getString("InternalError"), L"KGB Archiver 2"); break;
-			default: MessageBox::Show(getString("UndefiniedError") + String::Format(L"{0}", exitCode)); break;
+			default:
+				if(v3ErrorText(exitCode) != nullptr){
+					MessageBox::Show(v3ErrorText(exitCode), L"KGB Archiver 2");
+					break;
+				}
+				MessageBox::Show(getString("UndefiniedError") + String::Format(L"{0}", exitCode)); break;
 		}
 
 	}

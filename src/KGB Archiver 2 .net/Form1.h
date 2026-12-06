@@ -1420,12 +1420,25 @@ private: System::Void mNew_Click(System::Object^  sender, System::EventArgs^  e)
 			psi->FileName = IO::Path::GetDirectoryName(Application::ExecutablePath)+L"\\kgb2compressor.exe";
 			psi->Arguments = String::Format(L"-mc -f{0}{1} -a{2} -l{3}{4} \"{5}\"",
 				(nArch->rFormatKGB->Checked ? L'k' : L'z'), 
-				(nArch->tPassword->Text->Length > 0 ? (String::Format(L" -p\"{0}\"", nArch->tPassword->Text)) : L""),
+				(nArch->tPassword->Text->Length > 0 ? (L" -p\"" + quoteArg(nArch->tPassword->Text) + L"\"") : L""),
 				nArch->cAlgorithm->SelectedIndex,
 				nArch->cLevel->SelectedIndex,
 				(nArch->cSFX->Checked ? L" -s" : L""),
 				/*(nArch->cFullpath->Checked ? L" -b": L""),*/
 				nArch->tDestination->Text);
+			//options of the multithreaded format KGB3 (and the compatibility option of PAQ7)
+			if(nArch->rFormatKGB->Checked){
+				if(nArch->cAlgorithm->SelectedIndex == 7 && nArch->cCompat->Checked)
+					psi->Arguments += L" -c";
+				if(nArch->useV3()){
+					if(nArch->threadCount() > 0)
+						psi->Arguments += String::Format(L" -j{0}", nArch->threadCount());
+					if(nArch->cBlock->SelectedIndex > 0)
+						psi->Arguments += String::Format(L" -B{0}", nArch->blockMiB());
+					if(nArch->cFullpath->Checked)
+						psi->Arguments += L" -k";
+				}
+			}
 
 			
 			String ^tmpStr;
@@ -1505,6 +1518,14 @@ private: System::Void mDelete_Click(System::Object^  sender, System::EventArgs^ 
 			}
 		 }
 
+//the clipboard may be locked by another program (or not available at all, e.g. in a remote session): that must not crash the program
+private: static bool clipboardHasFiles(){
+			 try{
+				 return Clipboard::ContainsFileDropList();
+			 }catch(Exception ^){
+				 return false;
+			 }
+		 }
 private: System::Void mFileList_Opening(System::Object^  sender, System::ComponentModel::CancelEventArgs^  e) {
 			 wstring arch_name;
 			 if(lFiles->SelectedItems->Count == 0){
@@ -1516,7 +1537,7 @@ private: System::Void mFileList_Opening(System::Object^  sender, System::Compone
 				 mShellCopy->Enabled = true;
 				 //mShellPaste->Enabled = false;
 			 }
-			 mShellPaste->Enabled = Clipboard::ContainsFileDropList();
+			 mShellPaste->Enabled = clipboardHasFiles();
 			 if(mShellPaste->Enabled){
 				 Specialized::StringCollection ^str = Clipboard::GetFileDropList();
 				 for(int i=0;i<str->Count;i++){
@@ -1837,17 +1858,26 @@ private: System::Void mInformation_Click(System::Object^  sender, System::EventA
 
 				readHeader(arch_name, &cmsi);
 
-				for(__int64 i=0;i<cmsi.files.size();i++){
-					size += cmsi.files[i].size;
+				if(cmsi.version == 3){
+					size = (__int64)cmsi.v3.totalRaw;
+				}else{
+					for(__int64 i=0;i<cmsi.files.size();i++){
+						size += cmsi.files[i].size;
+					}
 				}
 
 				fInfo->Icon = Drawing::Icon::FromHandle(((Drawing::Bitmap^)bInfo->Image)->GetHicon());
-				fInfo->lVersion->Text = String::Format(L"v{0}", cmsi.version);
+				if(cmsi.version == 3)
+					fInfo->lVersion->Text = String::Format(L"v3 (KGB3, {0} MiB)", cmsi.v3.blockSize >> 20);
+				else
+					fInfo->lVersion->Text = String::Format(L"v{0}", cmsi.version);
 				
 				fInfo->lLevel->Text = nArch->cLevel->Items[cmsi.algoMode]->ToString();
 				if(cmsi.algorithm == 0){
 					fInfo->lLevel->Text = getString("NoCompression");//gcnew String(L"No compression"); 
 					fInfo->lAlgorithm->Text = getString("NoCompression");//gcnew String(L"No compression");
+				}else if(cmsi.algorithm == 9){
+					fInfo->lAlgorithm->Text = L"ZSTD";
 				}else{
 					fInfo->lAlgorithm->Text = String::Format(L"PAQ{0}", cmsi.algorithm);
 				}
@@ -1855,10 +1885,13 @@ private: System::Void mInformation_Click(System::Object^  sender, System::EventA
 					fInfo->lPassword->Text = getString("Yes");//gcnew String(L"Yes");
 				else
 					fInfo->lPassword->Text = getString("No");//gcnew String(L"No");
-				fInfo->lNumFiles->Text = String::Format(L"{0}", cmsi.files.size());
+				if(cmsi.version == 3)
+					fInfo->lNumFiles->Text = cmsi.v3.tableLoaded ? String::Format(L"{0}", cmsi.v3.fileCount) : gcnew String(L"?"); //the table of an encrypted archive needs the password
+				else
+					fInfo->lNumFiles->Text = String::Format(L"{0}", cmsi.files.size());
 				fInfo->lBeforeSize->Text = String::Format(L"{0} ({1}B)", gcnew String(convertUnits(size).c_str()), size);
 				fInfo->lCompressed->Text = String::Format(L"{0} ({1}B)", gcnew String(convertUnits(compressed).c_str()), compressed);
-				fInfo->lRatio->Text = String::Format(L"{0:F1}%", (float)(compressed*1000/size)/10.0f);
+				fInfo->lRatio->Text = String::Format(L"{0:F1}%", (float)(compressed*1000/(size == 0 ? 1 : size))/10.0f);
 				
 				delete fi;
 				delete nArch;
@@ -1934,12 +1967,25 @@ private: System::Void mExtract_Click(System::Object^  sender, System::EventArgs^
 				
 				fExtract->gPassword->Enabled = cmsi.encryption.enabled;
 
-				for(int i=0;i<cmsi.files.size();++i){
-					fExtract->lFiles->Items->Add(gcnew String(cmsi.files[i].name));
-					fExtract->lFiles->Items[i]->Checked = true;
+				if(cmsi.version == 3){
+					//the list of files of an encrypted KGB3 archive is encrypted too: without it everything is extracted
+					vector<ArchItem> items = getArchItems(cmsi);
+					for(size_t i=0;i<items.size();++i){
+						if(items[i].isDir)
+							continue;
+						fExtract->lFiles->Items->Add(gcnew String(items[i].name.c_str()));
+						fExtract->lFiles->Items[fExtract->lFiles->Items->Count-1]->Checked = true;
+					}
+					Extract::format::blockMiB = (int)(cmsi.v3.blockSize >> 20);
+				}else{
+					for(int i=0;i<cmsi.files.size();++i){
+						fExtract->lFiles->Items->Add(gcnew String(cmsi.files[i].name));
+						fExtract->lFiles->Items[i]->Checked = true;
+					}
 				}
 
 				Extract::format::type = 'k';
+				Extract::format::version = cmsi.version;
 				Extract::format::algorithm = cmsi.algorithm;
 				Extract::format::level = cmsi.algoMode;
 	
@@ -1993,7 +2039,7 @@ private: System::Void mExtract_Click(System::Object^  sender, System::EventArgs^
 			psi->WorkingDirectory = gcnew String(curDir.c_str());
 			psi->FileName = IO::Path::GetDirectoryName(Application::ExecutablePath)+L"\\kgb2compressor.exe";
 			psi->Arguments = String::Format(L"-md{0} -o{1} {2}{3}{4}\"{5}\" \"{6}\"",
-				(fExtract->tPasswd->Text->Length > 0 ? (String::Format(L" -p\"{0}\"", fExtract->tPasswd->Text)) : L""),
+				(fExtract->tPasswd->Text->Length > 0 ? (L" -p\"" + quoteArg(fExtract->tPasswd->Text) + L"\"") : L""),
 				(fExtract->rAsk->Checked ? L'a' : (fExtract->rForce->Checked ? L'f' : L'n')),
 				(fExtract->cOpenDir->Checked ? L"-d ": L""),
 				(fExtract->cDelete->Checked ? L"-r ": L""),
@@ -2540,7 +2586,7 @@ private: System::Void mTest_Click(System::Object^  sender, System::EventArgs^  e
 					 passwd ^pass = gcnew passwd();
 					 
 					 if(pass->ShowDialog() == System::Windows::Forms::DialogResult::OK){
-						 psi->Arguments += L" -p\"" + pass->tPasswd->Text + L"\"";
+						 psi->Arguments += L" -p\"" + quoteArg(pass->tPasswd->Text) + L"\"";
 
 						 delete pass;
 					 }else{
@@ -2558,7 +2604,7 @@ private: System::Void mTest_Click(System::Object^  sender, System::EventArgs^  e
 					 passwd ^pass = gcnew passwd();
 					 
 					 if(pass->ShowDialog() == System::Windows::Forms::DialogResult::OK){
-						 psi->Arguments += L" -p\"" + pass->tPasswd->Text + L"\"";
+						 psi->Arguments += L" -p\"" + quoteArg(pass->tPasswd->Text) + L"\"";
 
 						 delete pass;
 					 }else{
@@ -2700,7 +2746,7 @@ private: System::Void mCut_Click(System::Object^  sender, System::EventArgs^  e)
 			 delete lst;
 		 }
 private: System::Void mEdit_DropDownOpening(System::Object^  sender, System::EventArgs^  e) {
-			 mPaste->Enabled = Clipboard::ContainsFileDropList() && !isKGBArchive(curDir) && !isZIPArchive(curDir);
+			 mPaste->Enabled = clipboardHasFiles() && !isKGBArchive(curDir) && !isZIPArchive(curDir);
 			 if(mPaste->Enabled){
 				 Specialized::StringCollection ^str = Clipboard::GetFileDropList();
 				 for(int i=0;i<str->Count;i++){
@@ -2755,9 +2801,15 @@ private: System::Void lFiles_ItemSelectionChanged(System::Object^  sender, Syste
 			 }
 		 }
 private: System::Void clipboardWatcher_Tick(System::Object^  sender, System::EventArgs^  e) {
-			 bPaste->Enabled = Clipboard::ContainsFileDropList() && !isKGBArchive(curDir) && !isZIPArchive(curDir);
+			 bPaste->Enabled = clipboardHasFiles() && !isKGBArchive(curDir) && !isZIPArchive(curDir);
 			 if(bPaste->Enabled){
-				 Specialized::StringCollection ^str = Clipboard::GetFileDropList();
+				 Specialized::StringCollection ^str;
+				 try{
+					 str = Clipboard::GetFileDropList();
+				 }catch(Exception ^){
+					 bPaste->Enabled = false;
+					 return;
+				 }
 				 for(int i=0;i<str->Count;i++){
 					 if((!File::Exists(str[i]) && !Directory::Exists(str[i])) || gcnew String(curDir.c_str()) == FileInfo(str[i]).DirectoryName + L"\\"){
 						 bPaste->Enabled = false;

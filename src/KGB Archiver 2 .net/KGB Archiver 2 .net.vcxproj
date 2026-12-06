@@ -75,6 +75,9 @@
     <ClInclude Include="update.cpp" />
     <ClInclude Include="..\language.h" />
     <ClInclude Include="..\compress.cpp" />
+    <ClInclude Include="..\kgb3.cpp" />
+    <ClInclude Include="..\kgb3.h" />
+    <ClInclude Include="kgbmem.h" />
     <ClInclude Include="..\home.cpp" />
   </ItemGroup>
   <ItemGroup>

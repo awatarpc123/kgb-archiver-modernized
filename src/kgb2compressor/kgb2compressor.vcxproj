@@ -63,6 +63,8 @@
     <ClInclude Include="shutdown.cpp" />
     <ClInclude Include="..\language.h" />
     <ClInclude Include="..\compress.cpp" />
+    <ClInclude Include="..\kgb3.cpp" />
+    <ClInclude Include="..\kgb3.h" />
     <ClInclude Include="..\home.cpp" />
   </ItemGroup>
   <ItemGroup>

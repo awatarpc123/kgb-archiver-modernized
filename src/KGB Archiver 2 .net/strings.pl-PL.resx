@@ -214,4 +214,37 @@
   <data name="Yes" xml:space="preserve">
     <value>Tak</value>
   </data>
+  <data name="ThreadsAuto" xml:space="preserve">
+    <value>Automatycznie</value>
+  </data>
+  <data name="BlockDefault" xml:space="preserve">
+    <value>Domyślny</value>
+  </data>
+  <data name="EncryptedArchiveList" xml:space="preserve">
+    <value>(lista plików jest zaszyfrowana - wypakuj archiwum, aby ją zobaczyć)</value>
+  </data>
+  <data name="DescZip" xml:space="preserve">
+    <value>ZIP (Deflate): uniwersalny format, który otworzy każdy program. Bez wielowątkowości, szyfrowanie tylko klasyczne dla ZIP.</value>
+  </data>
+  <data name="DescLegacy" xml:space="preserve">
+    <value>Format archiwum KGB2, zgodny z oryginalnym KGB Archiver 2. Jeden wątek; wolne, bardzo silne algorytmy PAQ.</value>
+  </data>
+  <data name="DescPAQ7" xml:space="preserve">
+    <value>PAQ7 w nowym, wielowątkowym formacie KGB3: dane są dzielone na bloki kompresowane równolegle (im więcej wątków, tym szybciej, przy nieco gorszym stopniu kompresji). Szyfrowanie: AES-256-GCM z kluczem z PBKDF2, nazwy plików też są szyfrowane. Starsze wersje KGB Archiver nie otworzą takiego archiwum.</value>
+  </data>
+  <data name="DescPAQ7Compat" xml:space="preserve">
+    <value>PAQ7 w starym formacie KGB2: jeden wątek, archiwum odczyta oryginalny KGB Archiver 2 (hasło: liczy się tylko pierwsze 32 znaki, strona kodowa ANSI).</value>
+  </data>
+  <data name="DescPAQ8" xml:space="preserve">
+    <value>PAQ8L w formacie KGB3: najlepszy stopień kompresji ze wszystkich algorytmów (zwłaszcza dla tekstu i dokumentów), ale bardzo wolny i pamięciożerny. Wymaga formatu wielowątkowego.</value>
+  </data>
+  <data name="DescZSTD" xml:space="preserve">
+    <value>Zstandard w formacie KGB3: bardzo szybka kompresja i wypakowywanie przy dobrym stopniu kompresji, świetny wybór dla dużych danych. Wymaga formatu wielowątkowego.</value>
+  </data>
+  <data name="DescLevelPAQ8" xml:space="preserve">
+    <value>Poziomy (od Minimalnego): poziomy 1-8 PAQ8L; Ekstremalny i Maksymalny to ten sam, najwyższy poziom 8.</value>
+  </data>
+  <data name="DescLevelZSTD" xml:space="preserve">
+    <value>Poziomy (od Minimalnego): poziomy Zstandard 1, 3, 5, 7, 9, 12, 15, 17, 19, 22.</value>
+  </data>
 </root>

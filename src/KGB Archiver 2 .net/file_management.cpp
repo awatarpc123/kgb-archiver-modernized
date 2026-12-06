@@ -10,6 +10,7 @@
 
 #include "units.cpp"
 #include "../compress.cpp"
+#include "../language.h"
 
 #include "../ziparchive/ziparchive/ziparchive.h"
 
@@ -29,6 +30,71 @@ namespace KGBArchiver2net{
 		memset(&shfi,0,sizeof(shfi));
 		SHGetFileInfo(file.c_str(), FILE_ATTRIBUTE_NORMAL, &shfi, sizeof(shfi), SHGFI_ICON|SHGFI_USEFILEATTRIBUTES|/*SHGFI_SHELLICONSIZE|*/SHGFI_SMALLICON|SHGFI_TYPENAME);
 		return shfi;
+	}
+
+	//escapes a text so it can be put between double quotes on the command line of kgb2compressor.exe
+	//(quotes and the backslashes in front of them - the rules of CommandLineToArgvW)
+	System::String ^quoteArg(System::String ^s){
+		System::Text::StringBuilder ^sb = gcnew System::Text::StringBuilder();
+		int bs = 0;
+		for(int i=0;i<s->Length;i++){
+			wchar_t c = s[i];
+			if(c == L'\\'){
+				bs++;
+			}else if(c == L'"'){
+				sb->Append(L'\\', bs * 2 + 1);
+				sb->Append(L'"');
+				bs = 0;
+			}else{
+				sb->Append(L'\\', bs);
+				bs = 0;
+				sb->Append(c);
+			}
+		}
+		sb->Append(L'\\', bs * 2);
+		return sb->ToString();
+	}
+
+	//one entry of an archive as the file manager sees it (format v2: from the header, v3: from the file table)
+	struct ArchItem{
+		wstring name;			//directories end with a backslash
+		unsigned __int64 size;
+		__int64 timeCreate, timeWrite, timeAccess;	//Unix time
+		unsigned attrib;
+		bool isDir;
+	};
+
+	vector<ArchItem> getArchItems(compressInfo &cmsi){
+		vector<ArchItem> r;
+		if(cmsi.version == 3){
+			for(size_t i=0;i<cmsi.v3.entries.size();i++){
+				const Kgb3Entry &e = cmsi.v3.entries[i];
+				ArchItem a;
+				a.name = e.path;
+				if(e.isDir && (a.name.empty() || a.name[a.name.size()-1] != L'\\'))
+					a.name += L'\\';
+				a.size = e.size;
+				a.isDir = e.isDir;
+				a.attrib = e.attrib;
+				a.timeCreate = e.ctime >= 116444736000000000ULL ? (__int64)((e.ctime - 116444736000000000ULL) / 10000000ULL) : 0;
+				a.timeWrite = e.mtime >= 116444736000000000ULL ? (__int64)((e.mtime - 116444736000000000ULL) / 10000000ULL) : 0;
+				a.timeAccess = e.atime >= 116444736000000000ULL ? (__int64)((e.atime - 116444736000000000ULL) / 10000000ULL) : 0;
+				r.push_back(a);
+			}
+		}else{
+			for(size_t i=0;i<cmsi.files.size();i++){
+				ArchItem a;
+				a.name = cmsi.files[i].name;
+				a.size = cmsi.files[i].size;
+				a.isDir = false;
+				a.attrib = cmsi.files[i].attrib;
+				a.timeCreate = cmsi.files[i].time_create;
+				a.timeWrite = cmsi.files[i].time_write;
+				a.timeAccess = cmsi.files[i].time_access;
+				r.push_back(a);
+			}
+		}
+		return r;
 	}
 
 	bool isKGBArchive(wstring file){
@@ -126,15 +192,26 @@ namespace KGBArchiver2net{
 			
 			readHeader(arch_name, &cmsi);
 			adirs = toDirVector(dir.substr(arch_name.length()+1));
+			vector<ArchItem> items = getArchItems(cmsi);
 
 			lFiles->Items->Insert(lFiles->Items->Count, gcnew System::String(L".."), 0);
 			lFiles->Items[lFiles->Items->Count-1]->Group = lFiles->Groups[L"lvgDir"];
 
-			for(int i=0;i<cmsi.files.size();i++){
+			if(cmsi.version == 3 && cmsi.encryption.enabled && !cmsi.v3.tableLoaded){
+				//the file table of an encrypted KGB3 archive is encrypted too: it can be read only with the password
+				lFiles->Items->Add(gcnew System::String(getString("EncryptedArchiveList")));
+				lFiles->Items[lFiles->Items->Count-1]->SubItems->Add(L"");
+				lFiles->Items[lFiles->Items->Count-1]->SubItems->Add(L"");
+				lFiles->Items[lFiles->Items->Count-1]->Group = lFiles->Groups[L"lvgFile"];
+			}
+
+			for(int i=0;i<items.size();i++){
 
 				vector<wstring> fdirs;
-				fdirs = toDirVector(cmsi.files[i].name);
+				fdirs = toDirVector(items[i].name);
 				
+				if(fdirs.size() == adirs.size() && items[i].isDir)
+					continue; //an empty directory is shown by the level above
 				if(fdirs.size() == adirs.size()){
 					bool contains = false;
 					int j=fdirs.size()-1, k=adirs.size()-1;
@@ -149,13 +226,13 @@ namespace KGBArchiver2net{
 					if(contains)
 						continue;
 
-					shfi = getIcon(cmsi.files[i].name);
+					shfi = getIcon(items[i].name);
 					
 					tmp2 = L"";
 					for(int j=0;j<fdirs.size();j++)
 						tmp2 = tmp2 + L"\\" + fdirs[j];
 
-					tmp = (wstring)cmsi.files[i].name;
+					tmp = (wstring)items[i].name;
 					tmp = tmp.substr(tmp2.length());
 					
 
@@ -165,7 +242,7 @@ namespace KGBArchiver2net{
 					}else
 						lFiles->Items->Add(gcnew System::String(tmp.c_str()), gcnew System::String(tmp.c_str()));
 
-					lFiles->Items[lFiles->Items->Count-1]->SubItems->Add(System::String(convertUnits(cmsi.files[i].size).c_str()).ToString());
+					lFiles->Items[lFiles->Items->Count-1]->SubItems->Add(System::String(convertUnits(items[i].size).c_str()).ToString());
 					lFiles->Items[lFiles->Items->Count-1]->SubItems->Add(gcnew System::String(shfi.szTypeName));
 					lFiles->Items[lFiles->Items->Count-1]->Group = lFiles->Groups[L"lvgFile"];
 
@@ -204,10 +281,10 @@ namespace KGBArchiver2net{
 				}
 				
 				if(cmsi.version >= 2){
-					lFiles->Items[lFiles->Items->Count-1]->SubItems->Add(System::DateTime(1970, 1, 1).AddSeconds(cmsi.files[i].time_create).ToShortDateString()/*System::String(_wctime64(&cmsi.files[i].time_create)).ToString()->Substring(0, 24)*/);
-					lFiles->Items[lFiles->Items->Count-1]->SubItems->Add(System::DateTime(1970, 1, 1).AddSeconds(cmsi.files[i].time_write).ToShortDateString()/*System::String(_wctime64(&cmsi.files[i].time_access)).ToString()->Substring(0, 24)*/);
-					lFiles->Items[lFiles->Items->Count-1]->SubItems->Add(System::DateTime(1970, 1, 1).AddSeconds(cmsi.files[i].time_access).ToShortDateString()/*System::String(_wctime64(&cmsi.files[i].time_write)).ToString()->Substring(0, 24)*/);
-					lFiles->Items[lFiles->Items->Count-1]->SubItems->Add(System::String(convertAttributes(cmsi.files[i].attrib).c_str()).ToString());
+					lFiles->Items[lFiles->Items->Count-1]->SubItems->Add(System::DateTime(1970, 1, 1).AddSeconds(items[i].timeCreate).ToShortDateString()/*System::String(_wctime64(&items[i].timeCreate)).ToString()->Substring(0, 24)*/);
+					lFiles->Items[lFiles->Items->Count-1]->SubItems->Add(System::DateTime(1970, 1, 1).AddSeconds(items[i].timeWrite).ToShortDateString()/*System::String(_wctime64(&items[i].timeAccess)).ToString()->Substring(0, 24)*/);
+					lFiles->Items[lFiles->Items->Count-1]->SubItems->Add(System::DateTime(1970, 1, 1).AddSeconds(items[i].timeAccess).ToShortDateString()/*System::String(_wctime64(&items[i].timeWrite)).ToString()->Substring(0, 24)*/);
+					lFiles->Items[lFiles->Items->Count-1]->SubItems->Add(System::String(convertAttributes(items[i].attrib).c_str()).ToString());
 				}
 			}
 
@@ -496,9 +573,10 @@ namespace KGBArchiver2net{
 			adirs = toDirVector(dir.substr(arch_name.length()+1));
 			
 			
-			for(int i=0;i<cmsi.files.size();i++){
+			vector<ArchItem> items = getArchItems(cmsi);
+			for(size_t i=0;i<items.size();i++){
 				vector<wstring> fdirs;
-				fdirs = toDirVector(cmsi.files[i].name);
+				fdirs = toDirVector(items[i].name);
 
 				addNode(tn, fdirs, dir.substr(0, dir.length()-1), tFiles);
 			}

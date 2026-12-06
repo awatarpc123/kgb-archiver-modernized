@@ -202,4 +202,34 @@ Czas dekompresji:	{1}</value>
   <data name="WrongPasswd" xml:space="preserve">
     <value>Podane hasło jest błędne!</value>
   </data>
+  <data name="V3AuthFailed" xml:space="preserve">
+    <value>Archiwum jest uszkodzone lub zostało zmodyfikowane (weryfikacja uwierzytelniania nie powiodła się).</value>
+  </data>
+  <data name="V3Checksum" xml:space="preserve">
+    <value>Archiwum jest uszkodzone (niezgodna suma kontrolna).</value>
+  </data>
+  <data name="V3NoMemory" xml:space="preserve">
+    <value>Za mało pamięci. Użyj mniejszej liczby wątków lub mniejszego bloku.</value>
+  </data>
+  <data name="V3BlockDll" xml:space="preserve">
+    <value>Brak modułu kompresji (paq7.dll, paq8.dll lub kgbzstd.dll) albo jest niezgodny.</value>
+  </data>
+  <data name="V3Unsupported" xml:space="preserve">
+    <value>Archiwum utworzył nowszy KGB Archiver albo używa nieobsługiwanych parametrów.</value>
+  </data>
+  <data name="V3BadPath" xml:space="preserve">
+    <value>Archiwum zawiera niebezpieczną ścieżkę pliku.</value>
+  </data>
+  <data name="V3IoError" xml:space="preserve">
+    <value>Błąd odczytu lub zapisu.</value>
+  </data>
+  <data name="V3Incomplete" xml:space="preserve">
+    <value>Archiwum jest niekompletne (kompresja została przerwana).</value>
+  </data>
+  <data name="V3BadArgs" xml:space="preserve">
+    <value>Nieprawidłowe parametry.</value>
+  </data>
+  <data name="V3Skipped" xml:space="preserve">
+    <value>Nie udało się odczytać {0} elementów, pominięto je w archiwum:</value>
+  </data>
 </root>

@@ -481,7 +481,7 @@
     <value />
   </data>
   <data name="tPassword.MaxLength" type="System.Int32, mscorlib">
-    <value>32</value>
+    <value>256</value>
   </data>
   <data name="&gt;&gt;gSFX.Name" xml:space="preserve">
     <value>gSFX</value>
@@ -1462,4 +1462,124 @@ Example: %t</value>
   <metadata name="mRecent.TrayLocation" type="System.Drawing.Point, System.Drawing, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a">
     <value>469, 17</value>
   </metadata>
+  <data name="tAdvanced.Location" type="System.Drawing.Point, System.Drawing">
+    <value>4, 22</value>
+  </data>
+  <data name="tAdvanced.Size" type="System.Drawing.Size, System.Drawing">
+    <value>464, 212</value>
+  </data>
+  <data name="tAdvanced.TabIndex" type="System.Int32, mscorlib">
+    <value>3</value>
+  </data>
+  <data name="tAdvanced.Text" xml:space="preserve">
+    <value>Advanced</value>
+  </data>
+  <data name="gThreads.Location" type="System.Drawing.Point, System.Drawing">
+    <value>6, 6</value>
+  </data>
+  <data name="gThreads.Size" type="System.Drawing.Size, System.Drawing">
+    <value>450, 104</value>
+  </data>
+  <data name="gThreads.TabIndex" type="System.Int32, mscorlib">
+    <value>0</value>
+  </data>
+  <data name="gThreads.Text" xml:space="preserve">
+    <value>Multithreading (format KGB3)</value>
+  </data>
+  <data name="lThreads.Location" type="System.Drawing.Point, System.Drawing">
+    <value>12, 24</value>
+  </data>
+  <data name="lThreads.Size" type="System.Drawing.Size, System.Drawing">
+    <value>45, 13</value>
+  </data>
+  <data name="lThreads.TabIndex" type="System.Int32, mscorlib">
+    <value>0</value>
+  </data>
+  <data name="lThreads.Text" xml:space="preserve">
+    <value>Threads:</value>
+  </data>
+  <data name="lThreads.AutoSize" type="System.Boolean, mscorlib">
+    <value>True</value>
+  </data>
+  <data name="cThreads.Location" type="System.Drawing.Point, System.Drawing">
+    <value>140, 20</value>
+  </data>
+  <data name="cThreads.Size" type="System.Drawing.Size, System.Drawing">
+    <value>150, 21</value>
+  </data>
+  <data name="cThreads.TabIndex" type="System.Int32, mscorlib">
+    <value>1</value>
+  </data>
+  <data name="lBlock.Location" type="System.Drawing.Point, System.Drawing">
+    <value>12, 52</value>
+  </data>
+  <data name="lBlock.Size" type="System.Drawing.Size, System.Drawing">
+    <value>62, 13</value>
+  </data>
+  <data name="lBlock.TabIndex" type="System.Int32, mscorlib">
+    <value>2</value>
+  </data>
+  <data name="lBlock.Text" xml:space="preserve">
+    <value>Block size:</value>
+  </data>
+  <data name="lBlock.AutoSize" type="System.Boolean, mscorlib">
+    <value>True</value>
+  </data>
+  <data name="cBlock.Location" type="System.Drawing.Point, System.Drawing">
+    <value>140, 48</value>
+  </data>
+  <data name="cBlock.Size" type="System.Drawing.Size, System.Drawing">
+    <value>150, 21</value>
+  </data>
+  <data name="cBlock.TabIndex" type="System.Int32, mscorlib">
+    <value>3</value>
+  </data>
+  <data name="cCompat.Location" type="System.Drawing.Point, System.Drawing">
+    <value>12, 78</value>
+  </data>
+  <data name="cCompat.Size" type="System.Drawing.Size, System.Drawing">
+    <value>430, 17</value>
+  </data>
+  <data name="cCompat.TabIndex" type="System.Int32, mscorlib">
+    <value>4</value>
+  </data>
+  <data name="cCompat.Text" xml:space="preserve">
+    <value>Compatible with the old KGB Archiver 2 (slower, 1 thread)</value>
+  </data>
+  <data name="cCompat.AutoSize" type="System.Boolean, mscorlib">
+    <value>False</value>
+  </data>
+  <data name="gDesc.Location" type="System.Drawing.Point, System.Drawing">
+    <value>6, 116</value>
+  </data>
+  <data name="gDesc.Size" type="System.Drawing.Size, System.Drawing">
+    <value>450, 90</value>
+  </data>
+  <data name="gDesc.TabIndex" type="System.Int32, mscorlib">
+    <value>1</value>
+  </data>
+  <data name="gDesc.Text" xml:space="preserve">
+    <value>Selected method</value>
+  </data>
+  <data name="lDesc.Location" type="System.Drawing.Point, System.Drawing">
+    <value>9, 16</value>
+  </data>
+  <data name="lDesc.Size" type="System.Drawing.Size, System.Drawing">
+    <value>432, 70</value>
+  </data>
+  <data name="lDesc.TabIndex" type="System.Int32, mscorlib">
+    <value>0</value>
+  </data>
+  <data name="lDesc.Text" xml:space="preserve">
+    <value></value>
+  </data>
+  <data name="lDesc.AutoSize" type="System.Boolean, mscorlib">
+    <value>False</value>
+  </data>
+  <data name="cAlgorithm.Items8" xml:space="preserve">
+    <value>PAQ8 (very strong, slow)</value>
+  </data>
+  <data name="cAlgorithm.Items9" xml:space="preserve">
+    <value>ZSTD (very fast)</value>
+  </data>
 </root>

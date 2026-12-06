@@ -9,6 +9,7 @@ using namespace System::Drawing;
 using namespace Microsoft::Win32;
 
 #include "../language.h"
+#include "kgbmem.h"
 
 namespace KGBArchiver2net {
 
@@ -46,6 +47,15 @@ namespace KGBArchiver2net {
 
 
 	public: System::Windows::Forms::SaveFileDialog^  dSave;
+	private: System::Windows::Forms::TabPage^  tAdvanced;
+	private: System::Windows::Forms::GroupBox^  gThreads;
+	private: System::Windows::Forms::Label^  lThreads;
+	public: System::Windows::Forms::ComboBox^  cThreads;
+	private: System::Windows::Forms::Label^  lBlock;
+	public: System::Windows::Forms::ComboBox^  cBlock;
+	public: System::Windows::Forms::CheckBox^  cCompat;
+	private: System::Windows::Forms::GroupBox^  gDesc;
+	private: System::Windows::Forms::Label^  lDesc;
 	public: System::Windows::Forms::Button^  bCancel;
 	public: System::Windows::Forms::Button^  bNext;
 	public: System::Windows::Forms::Label^  lMemInfo;
@@ -111,6 +121,15 @@ namespace KGBArchiver2net {
 			this->components = (gcnew System::ComponentModel::Container());
 			System::ComponentModel::ComponentResourceManager^  resources = (gcnew System::ComponentModel::ComponentResourceManager(newArchive::typeid));
 			this->dSave = (gcnew System::Windows::Forms::SaveFileDialog());
+			this->tAdvanced = (gcnew System::Windows::Forms::TabPage());
+			this->gThreads = (gcnew System::Windows::Forms::GroupBox());
+			this->lThreads = (gcnew System::Windows::Forms::Label());
+			this->cThreads = (gcnew System::Windows::Forms::ComboBox());
+			this->lBlock = (gcnew System::Windows::Forms::Label());
+			this->cBlock = (gcnew System::Windows::Forms::ComboBox());
+			this->cCompat = (gcnew System::Windows::Forms::CheckBox());
+			this->gDesc = (gcnew System::Windows::Forms::GroupBox());
+			this->lDesc = (gcnew System::Windows::Forms::Label());
 			this->bCancel = (gcnew System::Windows::Forms::Button());
 			this->bNext = (gcnew System::Windows::Forms::Button());
 			this->lMemInfo = (gcnew System::Windows::Forms::Label());
@@ -168,6 +187,9 @@ namespace KGBArchiver2net {
 			this->gFormat->SuspendLayout();
 			this->gDestination->SuspendLayout();
 			this->tFileList->SuspendLayout();
+			this->tAdvanced->SuspendLayout();
+			this->gThreads->SuspendLayout();
+			this->gDesc->SuspendLayout();
 			this->tSFX->SuspendLayout();
 			this->gSFXCommand->SuspendLayout();
 			this->gSFXDestination->SuspendLayout();
@@ -219,6 +241,7 @@ namespace KGBArchiver2net {
 			this->lMem->AccessibleName = nullptr;
 			resources->ApplyResources(this->lMem, L"lMem");
 			this->lMem->Font = nullptr;
+			this->lMem->AutoSize = true;
 			this->lMem->Name = L"lMem";
 			this->tSFXCommandLineHelp->SetToolTip(this->lMem, resources->GetString(L"lMem.ToolTip"));
 			// 
@@ -229,12 +252,77 @@ namespace KGBArchiver2net {
 			resources->ApplyResources(this->tabs, L"tabs");
 			this->tabs->BackgroundImage = nullptr;
 			this->tabs->Controls->Add(this->tGeneral);
+			this->tabs->Controls->Add(this->tAdvanced);
 			this->tabs->Controls->Add(this->tFileList);
 			this->tabs->Controls->Add(this->tSFX);
 			this->tabs->Font = nullptr;
 			this->tabs->Name = L"tabs";
 			this->tabs->SelectedIndex = 0;
 			this->tSFXCommandLineHelp->SetToolTip(this->tabs, resources->GetString(L"tabs.ToolTip"));
+			// 
+			// tAdvanced
+			// 
+			resources->ApplyResources(this->tAdvanced, L"tAdvanced");
+			this->tAdvanced->Controls->Add(this->gThreads);
+			this->tAdvanced->Controls->Add(this->gDesc);
+			this->tAdvanced->Name = L"tAdvanced";
+			this->tAdvanced->UseVisualStyleBackColor = true;
+			// 
+			// gThreads
+			// 
+			resources->ApplyResources(this->gThreads, L"gThreads");
+			this->gThreads->Controls->Add(this->lThreads);
+			this->gThreads->Controls->Add(this->cThreads);
+			this->gThreads->Controls->Add(this->lBlock);
+			this->gThreads->Controls->Add(this->cBlock);
+			this->gThreads->Controls->Add(this->cCompat);
+			this->gThreads->Name = L"gThreads";
+			this->gThreads->TabStop = false;
+			// 
+			// lThreads
+			// 
+			resources->ApplyResources(this->lThreads, L"lThreads");
+			this->lThreads->Name = L"lThreads";
+			// 
+			// cThreads
+			// 
+			resources->ApplyResources(this->cThreads, L"cThreads");
+			this->cThreads->DropDownStyle = System::Windows::Forms::ComboBoxStyle::DropDownList;
+			this->cThreads->FormattingEnabled = true;
+			this->cThreads->Name = L"cThreads";
+			this->cThreads->SelectedIndexChanged += gcnew System::EventHandler(this, &newArchive::cLevel_SelectedIndexChanged);
+			// 
+			// lBlock
+			// 
+			resources->ApplyResources(this->lBlock, L"lBlock");
+			this->lBlock->Name = L"lBlock";
+			// 
+			// cBlock
+			// 
+			resources->ApplyResources(this->cBlock, L"cBlock");
+			this->cBlock->DropDownStyle = System::Windows::Forms::ComboBoxStyle::DropDownList;
+			this->cBlock->FormattingEnabled = true;
+			this->cBlock->Name = L"cBlock";
+			this->cBlock->SelectedIndexChanged += gcnew System::EventHandler(this, &newArchive::cLevel_SelectedIndexChanged);
+			// 
+			// cCompat
+			// 
+			resources->ApplyResources(this->cCompat, L"cCompat");
+			this->cCompat->Name = L"cCompat";
+			this->cCompat->UseVisualStyleBackColor = true;
+			this->cCompat->CheckedChanged += gcnew System::EventHandler(this, &newArchive::cAlgorithm_SelectedIndexChanged);
+			// 
+			// gDesc
+			// 
+			resources->ApplyResources(this->gDesc, L"gDesc");
+			this->gDesc->Controls->Add(this->lDesc);
+			this->gDesc->Name = L"gDesc";
+			this->gDesc->TabStop = false;
+			// 
+			// lDesc
+			// 
+			resources->ApplyResources(this->lDesc, L"lDesc");
+			this->lDesc->Name = L"lDesc";
 			// 
 			// tGeneral
 			// 
@@ -386,9 +474,10 @@ namespace KGBArchiver2net {
 			this->cAlgorithm->DropDownStyle = System::Windows::Forms::ComboBoxStyle::DropDownList;
 			this->cAlgorithm->Font = nullptr;
 			this->cAlgorithm->FormattingEnabled = true;
-			this->cAlgorithm->Items->AddRange(gcnew cli::array< System::Object^  >(8) {resources->GetString(L"cAlgorithm.Items"), resources->GetString(L"cAlgorithm.Items1"), 
+			this->cAlgorithm->Items->AddRange(gcnew cli::array< System::Object^  >(10) {resources->GetString(L"cAlgorithm.Items"), resources->GetString(L"cAlgorithm.Items1"), 
 				resources->GetString(L"cAlgorithm.Items2"), resources->GetString(L"cAlgorithm.Items3"), resources->GetString(L"cAlgorithm.Items4"), 
-				resources->GetString(L"cAlgorithm.Items5"), resources->GetString(L"cAlgorithm.Items6"), resources->GetString(L"cAlgorithm.Items7")});
+				resources->GetString(L"cAlgorithm.Items5"), resources->GetString(L"cAlgorithm.Items6"), resources->GetString(L"cAlgorithm.Items7"),
+				resources->GetString(L"cAlgorithm.Items8"), resources->GetString(L"cAlgorithm.Items9")});
 			this->cAlgorithm->Name = L"cAlgorithm";
 			this->tSFXCommandLineHelp->SetToolTip(this->cAlgorithm, resources->GetString(L"cAlgorithm.ToolTip"));
 			this->cAlgorithm->SelectedIndexChanged += gcnew System::EventHandler(this, &newArchive::cAlgorithm_SelectedIndexChanged);
@@ -768,6 +857,10 @@ namespace KGBArchiver2net {
 			this->gDestination->ResumeLayout(false);
 			this->gDestination->PerformLayout();
 			this->tFileList->ResumeLayout(false);
+			this->tAdvanced->ResumeLayout(false);
+			this->gThreads->ResumeLayout(false);
+			this->gThreads->PerformLayout();
+			this->gDesc->ResumeLayout(false);
 			this->tSFX->ResumeLayout(false);
 			this->gSFXCommand->ResumeLayout(false);
 			this->gSFXCommand->PerformLayout();
@@ -800,7 +893,62 @@ private: System::Void cAlgorithm_SelectedIndexChanged(System::Object^  sender, S
 				 cLevel->Enabled = false;
 			 else
 				 cLevel->Enabled = true;
+			 //options of the multithreaded format KGB3 (algorithms 7 without the compatibility option, 8 and 9)
+			 cCompat->Enabled = rFormatKGB->Checked && cAlgorithm->SelectedIndex == 7;
+			 bool v3 = useV3();
+			 cThreads->Enabled = v3;
+			 cBlock->Enabled = v3;
 			 countMem();
+		 }
+//true when the archive will be written in the KGB3 format
+public: bool useV3(){
+			 return rFormatKGB->Checked && (cAlgorithm->SelectedIndex >= 8 || (cAlgorithm->SelectedIndex == 7 && !cCompat->Checked));
+		 }
+//selected block size in MiB (the default of the algorithm when "Default" is selected)
+public: int blockMiB(){
+			 int v[10] = {0, 1, 2, 4, 8, 16, 32, 64, 128, 256};
+			 int i = cBlock->SelectedIndex;
+			 int m = (i > 0 && i < 10) ? v[i] : 0;
+			 if(m == 0)
+				 m = (cAlgorithm->SelectedIndex == 9 ? 4 : 16);
+			 return m;
+		 }
+//value for -j: 0 = automatic
+public: int threadCount(){
+			 return cThreads->SelectedIndex > 0 ? cThreads->SelectedIndex : 0;
+		 }
+//memory needed by one thread of the KGB3 format (see kgbmem.h)
+private: unsigned perThreadMB(){
+			 return kgbThreadMB(cAlgorithm->SelectedIndex, cLevel->SelectedIndex, blockMiB());
+		 }
+private: unsigned autoThreads(unsigned perMB){
+			 return kgbAutoThreads(perMB);
+		 }
+//memory the compression is going to need in MB (for the check before it starts)
+private: unsigned long long neededMemMB(){
+			 if(!useV3())
+				 return 0;
+			 unsigned per = perThreadMB();
+			 return (unsigned long long)per * (threadCount() > 0 ? threadCount() : 1);
+		 }
+private: System::Void updateDescription(){
+			 String ^d;
+			 int a = cAlgorithm->SelectedIndex;
+			 if(!rFormatKGB->Checked)
+				 d = getString("DescZip");
+			 else if(a == 8)
+				 d = getString("DescPAQ8");
+			 else if(a == 9)
+				 d = getString("DescZSTD");
+			 else if(a == 7)
+				 d = getString(cCompat->Checked ? "DescPAQ7Compat" : "DescPAQ7");
+			 else
+				 d = getString("DescLegacy");
+			 if(a == 8 && rFormatKGB->Checked)
+				 d += L"\r\n" + getString("DescLevelPAQ8");
+			 else if(a == 9 && rFormatKGB->Checked)
+				 d += L"\r\n" + getString("DescLevelZSTD");
+			 lDesc->Text = d;
 		 }
 private: System::Void newArchive_Load(System::Object^  sender, System::EventArgs^  e) {
 			 //cAlgorithm->SelectedIndex = 7;
@@ -808,8 +956,35 @@ private: System::Void newArchive_Load(System::Object^  sender, System::EventArgs
 			 tSFX->Enabled = false;
 			 tSFX->Visible = false;
 
+			 //threads: 0 = automatic, then 1..64; blocks: default or 1..256 MiB
+			 cThreads->Items->Add(getString("ThreadsAuto"));
+			 for(int t = 1; t <= 64; ++t)
+				 cThreads->Items->Add(t.ToString());
+			 cBlock->Items->Add(getString("BlockDefault"));
+			 int blocks[9] = {1, 2, 4, 8, 16, 32, 64, 128, 256};
+			 for(int b = 0; b < 9; ++b)
+				 cBlock->Items->Add(blocks[b].ToString() + L" MiB");
 			 try{
-				 cAlgorithm->SelectedIndex = (int)Registry::GetValue(L"HKEY_CURRENT_USER\\Software\\KGB Archiver 2\\NewArchive", L"algorithm", 7);
+				 int t = (int)Registry::GetValue(L"HKEY_CURRENT_USER\\Software\\KGB Archiver 2\\NewArchive", L"threads", 0);
+				 cThreads->SelectedIndex = (t >= 0 && t < cThreads->Items->Count) ? t : 0;
+			 }catch(Exception ^){
+				 cThreads->SelectedIndex = 0;
+			 }
+			 try{
+				 int b = (int)Registry::GetValue(L"HKEY_CURRENT_USER\\Software\\KGB Archiver 2\\NewArchive", L"block", 0);
+				 cBlock->SelectedIndex = (b >= 0 && b < cBlock->Items->Count) ? b : 0;
+			 }catch(Exception ^){
+				 cBlock->SelectedIndex = 0;
+			 }
+			 try{
+				 cCompat->Checked = ((int)Registry::GetValue(L"HKEY_CURRENT_USER\\Software\\KGB Archiver 2\\NewArchive", L"compat", 0)) != 0;
+			 }catch(Exception ^){
+				 cCompat->Checked = false;
+			 }
+
+			 try{
+				 int a = (int)Registry::GetValue(L"HKEY_CURRENT_USER\\Software\\KGB Archiver 2\\NewArchive", L"algorithm", 7);
+				 cAlgorithm->SelectedIndex = (a >= 0 && a < cAlgorithm->Items->Count) ? a : 7;
 			 }catch(Exception ^){
 				 cAlgorithm->SelectedIndex = 7;
 			 }
@@ -844,7 +1019,19 @@ private: System::Void cShow_CheckedChanged(System::Object^  sender, System::Even
 private: System::Void countMem(){
 			 if(rFormatZIP->Checked){
 				lMem->Text = "17MB";
+				updateDescription();
 				return;
+			 }
+			 updateDescription();
+			 if(useV3()){
+				 //kgbBlockMemory of the algorithm + the input and output buffer of the block, for every thread
+				 unsigned per = perThreadMB();
+				 unsigned t = threadCount() > 0 ? (unsigned)threadCount() : autoThreads(per);
+				 if(t <= 1)
+					 lMem->Text = String::Format(L"{0}MB", per);
+				 else
+					 lMem->Text = String::Format(L"{0}{1} x {2}MB = {3}MB", gcnew String(threadCount() > 0 ? L"" : L"~"), t, per, (unsigned long long)t * per);
+				 return;
 			 }
 			 switch(cAlgorithm->SelectedIndex){
 				case 0: lMem->Text = "12MB"; break;
@@ -911,7 +1098,11 @@ private: System::Void newArchive_FormClosing(System::Object^  sender, System::Wi
 
 				 RAM.dwLength = sizeof(RAM);
 
-				 if(rFormatKGB->Checked){
+				 if(useV3()){
+					 //KGB3: the engine lowers the automatic number of threads to the available memory, so only one thread is required
+					 unsigned long long n = neededMemMB();
+					 neededMem = n > 0xFFFFFFFFULL ? 0xFFFFFFFFu : (unsigned int)n;
+				 }else if(rFormatKGB->Checked){
 					 if(cAlgorithm->SelectedIndex < 6)
 						 neededMem = kgbMem[cAlgorithm->SelectedIndex][0];
 					 else
@@ -920,11 +1111,11 @@ private: System::Void newArchive_FormClosing(System::Object^  sender, System::Wi
 
 				 GlobalMemoryStatusEx(&RAM);
 
-				 if(RAM.ullAvailPageFile < (neededMem<<20)){
+				 if(RAM.ullAvailPageFile < ((unsigned long long)neededMem<<20)){
 					 MessageBox::Show(getString("NotEnoughMem"), L"KGB Archiver 2", MessageBoxButtons::OK, MessageBoxIcon::Stop);
 					 e->Cancel = true;
 					 return;
-				 }else if(RAM.ullTotalPhys *3/4 < (neededMem<<20)){
+				 }else if(RAM.ullTotalPhys *3/4 < ((unsigned long long)neededMem<<20)){
 					 if(MessageBox::Show(getString("CompressionCauseSystemSlowdown"), L"KGB Archiver 2", MessageBoxButtons::YesNo, MessageBoxIcon::Warning) == System::Windows::Forms::DialogResult::No){
 						 e->Cancel = true;
 						 return;
@@ -968,6 +1159,9 @@ private: System::Void newArchive_FormClosing(System::Object^  sender, System::Wi
 				 try{
 					 Registry::SetValue(L"HKEY_CURRENT_USER\\Software\\KGB Archiver 2\\NewArchive", L"algorithm", cAlgorithm->SelectedIndex);
 					 Registry::SetValue(L"HKEY_CURRENT_USER\\Software\\KGB Archiver 2\\NewArchive", L"level", cLevel->SelectedIndex);
+					 Registry::SetValue(L"HKEY_CURRENT_USER\\Software\\KGB Archiver 2\\NewArchive", L"threads", cThreads->SelectedIndex);
+					 Registry::SetValue(L"HKEY_CURRENT_USER\\Software\\KGB Archiver 2\\NewArchive", L"block", cBlock->SelectedIndex);
+					 Registry::SetValue(L"HKEY_CURRENT_USER\\Software\\KGB Archiver 2\\NewArchive", L"compat", cCompat->Checked ? 1 : 0);
 				 }catch(Exception ^){
 
 				 }

@@ -8,6 +8,7 @@ using namespace System::Data;
 using namespace System::Drawing;
 
 #include "../language.h"
+#include "kgbmem.h"
 
 
 namespace KGBArchiver2net {
@@ -47,6 +48,8 @@ namespace KGBArchiver2net {
 				public: static char type;
 					static char algorithm;
 					static char level;
+					static int version;		//archive format version (3 = KGB3)
+					static int blockMiB;	//KGB3: block size
 			};
 	public: System::Windows::Forms::FolderBrowserDialog^  dBrowser;
 	public: System::Windows::Forms::Button^  bCancel;
@@ -457,7 +460,9 @@ private: System::Void Extract_FormClosing(System::Object^  sender, System::Windo
 				 RAM.dwLength = sizeof(RAM);
 
 				 if(format::type == 'k'){
-					 if(format::algorithm < 6)
+					 if(format::version == 3)
+						 neededMem = kgbThreadMB(format::algorithm, format::level, format::blockMiB); //one thread, more only when the memory allows (automatic)
+					 else if(format::algorithm < 6)
 						 neededMem = kgbMem[format::algorithm][0];
 					 else
 						 neededMem = kgbMem[format::algorithm][format::level];
@@ -465,12 +470,12 @@ private: System::Void Extract_FormClosing(System::Object^  sender, System::Windo
 
 				 GlobalMemoryStatusEx(&RAM);
 
-				 if(RAM.ullAvailPageFile < (neededMem<<20)){
+				 if(RAM.ullAvailPageFile < ((unsigned long long)neededMem<<20)){
 					 MessageBox::Show(getString("NotEnoughMem"), L"KGB Archiver 2", MessageBoxButtons::OK, MessageBoxIcon::Stop);
 					 //MessageBox::Show(L"There is not enough free memory to continue. Please close unused windows or programs and try again.", L"KGB Archiver 2", MessageBoxButtons::OK, MessageBoxIcon::Stop);
 					 e->Cancel = true;
 					 return;
-				 }else if(RAM.ullTotalPhys *3/4 < (neededMem<<20)){
+				 }else if(RAM.ullTotalPhys *3/4 < ((unsigned long long)neededMem<<20)){
 					 if(MessageBox::Show(getString("DecompressionCauseSystemSlowdown"), L"KGB Archiver 2", MessageBoxButtons::YesNo, MessageBoxIcon::Warning) == System::Windows::Forms::DialogResult::No){
 						 e->Cancel = true;
 						 return;

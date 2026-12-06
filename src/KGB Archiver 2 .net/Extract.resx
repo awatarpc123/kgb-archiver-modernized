@@ -169,7 +169,7 @@
     <value>System.Windows.Forms.Button, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </data>
   <data name="tPasswd.MaxLength" type="System.Int32, mscorlib">
-    <value>32</value>
+    <value>256</value>
   </data>
   <data name="&gt;&gt;gOther.Type" xml:space="preserve">
     <value>System.Windows.Forms.GroupBox, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>

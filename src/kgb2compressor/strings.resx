@@ -202,4 +202,34 @@ Decompression time:	{1}</value>
   <data name="WrongPasswd" xml:space="preserve">
     <value>Wrong password!</value>
   </data>
+  <data name="V3AuthFailed" xml:space="preserve">
+    <value>The archive is damaged or was modified (authentication check failed).</value>
+  </data>
+  <data name="V3Checksum" xml:space="preserve">
+    <value>The archive is damaged (checksum mismatch).</value>
+  </data>
+  <data name="V3NoMemory" xml:space="preserve">
+    <value>Not enough memory. Use fewer threads or a smaller block size.</value>
+  </data>
+  <data name="V3BlockDll" xml:space="preserve">
+    <value>A compression module (paq7.dll, paq8.dll or kgbzstd.dll) is missing or incompatible.</value>
+  </data>
+  <data name="V3Unsupported" xml:space="preserve">
+    <value>The archive was created by a newer version of KGB Archiver or uses unsupported parameters.</value>
+  </data>
+  <data name="V3BadPath" xml:space="preserve">
+    <value>The archive contains an unsafe file path.</value>
+  </data>
+  <data name="V3IoError" xml:space="preserve">
+    <value>Read or write error.</value>
+  </data>
+  <data name="V3Incomplete" xml:space="preserve">
+    <value>The archive is incomplete (the compression was interrupted).</value>
+  </data>
+  <data name="V3BadArgs" xml:space="preserve">
+    <value>Invalid parameters.</value>
+  </data>
+  <data name="V3Skipped" xml:space="preserve">
+    <value>{0} item(s) could not be read and were left out of the archive:</value>
+  </data>
 </root>
