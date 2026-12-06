@@ -201,7 +201,7 @@ DWORD WINAPI extract(LPVOID lpParam){
 	}
 
 	if(cmsi.encryption.enabled){
-		wchar_t pass[33] = {0};
+		wchar_t pass[257] = {0}; //format v3 takes the whole password, v2 only the first 32 bytes
 		if(!askPassword(g_hDlg, pass)){
 			PostMessageW(g_hDlg, WM_KGB_CLOSE, 0, 0);
 			return 0;
@@ -265,6 +265,13 @@ DWORD WINAPI extract(LPVOID lpParam){
 	switch(exitCode){
 		case 0: MessageBoxW(0,L"Decompression succeded!", L"KGB Archiver 2",0); break;
 		case (DWORD)KGB_ERROR_WRONG_PASSWORD: MessageBoxW(0,L"Wrong password!", L"KGB Archiver 2",0); break;
+#ifdef KGB_HAVE_V3
+		case (DWORD)KGB_ERROR_AUTH_FAILED: MessageBoxW(0,L"The archive was modified or is damaged (authentication failed).", L"KGB Archiver 2",0); break;
+		case (DWORD)KGB_ERROR_CHECKSUM: MessageBoxW(0,(std::wstring(L"Checksum error: the archive is damaged. ") + kgbDetail()).c_str(), L"KGB Archiver 2",0); break;
+		case (DWORD)KGB_ERROR_NO_MEMORY: MessageBoxW(0,L"Not enough memory.", L"KGB Archiver 2",0); break;
+		case (DWORD)KGB_ERROR_IO: MessageBoxW(0,(std::wstring(L"Read/write error. ") + kgbDetail()).c_str(), L"KGB Archiver 2",0); break;
+		case (DWORD)KGB_ERROR_BAD_PATH: MessageBoxW(0,L"The archive contains an unsafe path.", L"KGB Archiver 2",0); break;
+#endif
 		case (DWORD)KGB_ERROR_BROKEN_ARCHIVE: MessageBoxW(0,L"Broken archive!", L"KGB Archiver 2",0); break;
 		case (DWORD)KGB_ERROR_SFX_NOT_FOUND: MessageBoxW(0,L"SFX module not found!", L"KGB Archiver 2",0); break;
 #ifdef STUBZIP

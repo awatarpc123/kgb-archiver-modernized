@@ -10,12 +10,12 @@ static INT_PTR CALLBACK PasswdDlgProc(HWND hDlg, UINT message, WPARAM wParam, LP
 	switch(message){
 		case WM_INITDIALOG:
 			SetWindowLongPtrW(hDlg, DWLP_USER, lParam);
-			SendDlgItemMessageW(hDlg, IDC_EDIT1, EM_LIMITTEXT, 32, 0);
+			SendDlgItemMessageW(hDlg, IDC_EDIT1, EM_LIMITTEXT, 256, 0);
 			return TRUE;
 		case WM_COMMAND:
 			switch(LOWORD(wParam)){
 				case IDC_BUTTON2: //OK
-					GetDlgItemTextW(hDlg, IDC_EDIT1, (wchar_t*)GetWindowLongPtrW(hDlg, DWLP_USER), 33);
+					GetDlgItemTextW(hDlg, IDC_EDIT1, (wchar_t*)GetWindowLongPtrW(hDlg, DWLP_USER), 257);
 					EndDialog(hDlg, 1);
 					return TRUE;
 				case IDC_BUTTON1: //Cancel

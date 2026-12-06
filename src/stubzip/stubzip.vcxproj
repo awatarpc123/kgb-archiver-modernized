@@ -51,6 +51,8 @@
     <ClInclude Include="stub.h" />
     <ClInclude Include="stubDlg.h" />
     <ClInclude Include="..\compress.cpp" />
+    <ClInclude Include="..\kgb3.cpp" />
+    <ClInclude Include="..\kgb3.h" />
     <ClInclude Include="..\home.cpp" />
     <ResourceCompile Include="stub.rc" />
   </ItemGroup>
