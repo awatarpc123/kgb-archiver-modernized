@@ -393,6 +393,13 @@ which computes 8 elements at a time, is not any faster).
 
 #define PROGNAME "paq7"  // Please change this if you change the program.
 
+// NOTE (KGB Archiver modernisation, stage C1): the model was made reentrant.  All former globals
+// (pos, MEM, y, c0, c4, bpos, buf) live in a Shared object and every former function-local `static`
+// is a member of a model object, so any number of independent models may exist at the same time.
+// The legacy DLL exports (kgbcompress/kgbdecompress/setMode) use one global instance and produce
+// exactly the same bytes as before; the new block API (kgbBlock*) creates a fresh model per call.
+
+#pragma warning(disable:4554)  // operator precedence of shifts: the original expressions are intended
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -401,10 +408,14 @@ which computes 8 elements at a time, is not any faster).
 #include <ctype.h>
 #include <stdint.h>
 #include <stddef.h>
+#include <new>
+#include <memory>
 #ifndef NOASM
 #include <emmintrin.h>  // SSE2 intrinsics replace paq7asm*.asm (identical results, works on x86 and x64)
 #endif
-#define NDEBUG  // uncomment for debugging (turns on Array bound checks)
+#ifndef NDEBUG
+#define NDEBUG  // remove for debugging (turns on Array bound checks)
+#endif
 #include <assert.h>
 namespace std {}
 using namespace std;
@@ -415,33 +426,15 @@ typedef unsigned short U16;
 typedef unsigned int   U32;
 
 // min, max functions
-/*template <class T> inline T max(const T& a, const T& b) {return a<b?b:a;}
-template <class T> inline T min(const T& a, const T& b) {return a<b?a:b;}*/
 #ifndef min
 inline int min(int a, int b) {return a<b?a:b;}
 inline int max(int a, int b) {return a<b?b:a;}
 #endif
 
-//////////////////////// Program Checker /////////////////////
+namespace kgbpaq7 {
 
-class ProgramChecker {
-  int memused;  // bytes allocated by Array<T>
-  clock_t start_time;  // in ticks
-public:
-  void alloc(int n) {memused+=n;}  // report memory allocated
-  ProgramChecker(): memused(0) {
-    start_time=clock();
-    assert(sizeof(U8)==1);
-    assert(sizeof(U16)==2);
-    assert(sizeof(U32)==4);
-    assert(sizeof(short)==2);
-    assert(sizeof(int)==4);
-  }
-  ~ProgramChecker() {
-    /*printf("Time %1.2f sec, memory %d bytes\n\n",
-      double(clock()-start_time)/CLOCKS_PER_SEC, memused);*/
-  }
-} programChecker;
+// bytes allocated by Array<T> in the current thread (only grows; used to measure the memory of a model)
+static thread_local size_t g_allocBytes=0;
 
 //////////////////////////// Array ////////////////////////////
 
@@ -458,16 +451,16 @@ template <class T> class Array {
   T* data;   // start of n elements of aligned data
 public:
   explicit Array(int i);
-//  ~Array() {free(ptr);}
+  ~Array() {free(ptr);}
   T& operator[](int i) {
 #ifndef NDEBUG
-    if (i<0 || i>=n) fprintf(stderr, "%d out of bounds %d\n", i, n), exit(1);
+    if (i<0 || i>=n) fprintf(stderr, "%d out of bounds %d\n", i, n), abort();
 #endif
     return data[i];
   }
   const T& operator[](int i) const {
 #ifndef NDEBUG
-    if (i<0 || i>=n) fprintf(stderr, "%d out of bounds %d\n", i, n), exit(1);
+    if (i<0 || i>=n) fprintf(stderr, "%d out of bounds %d\n", i, n), abort();
 #endif
     return data[i];
   }
@@ -478,10 +471,10 @@ private:
 };
 
 template<class T> Array<T>::Array(int i): n(i) {
-  const int sz=64+n*sizeof(T);
-  programChecker.alloc(sz);
+  const size_t sz=64+(size_t)n*sizeof(T);
+  g_allocBytes+=sz;
   ptr = (char*)calloc(sz, 1);
-  if (!ptr) fprintf(stderr, "Out of memory\n"), exit(1);
+  if (!ptr) throw std::bad_alloc();
   data = (T*)(ptr+64-(((uintptr_t)ptr)&63));
 }
 
@@ -489,32 +482,56 @@ template<class T> Array<T>::Array(int i): n(i) {
 
 // Buf(n) buf; creates an array of n bytes (must be a power of 2).
 // buf[i] returns a reference to the i'th byte with wrap (no out of bounds).
-// buf(i) returns i'th byte back from pos (i > 0) 
+// buf(i) returns i'th byte back from pos (i > 0)
 // buf.size() returns n.
-
-int pos;  // Number of input bytes in buf (not wrapped)
 
 class Buf {
   Array<U8> b;
+  const int* ppos;  // Number of input bytes in buf (not wrapped)
 public:
-  Buf(int i): b(i) {assert((i&(i-1))==0);}
+  Buf(int i, const int* p): b(i), ppos(p) {assert((i&(i-1))==0);}
   U8& operator[](int i) {return b[i & (b.size()-1)];}
   int operator()(int i) const {
     assert(i>0);
-    return b[(pos-i) & (b.size()-1)];
+    return b[(*ppos-i) & (b.size()-1)];
   }
   int size() const {return b.size();}
 };
 
 //////////////////////////// context ///////////////////////////
 
-// Global context.  This information is available to all models.
-int MEM=0x100000;  // Memory usage scale (power of 2), set by command option
-int y=0;  // Last bit, 0 or 1, set by encoder
-int c0=1; // Last 0-7 bits of the partial byte with a leading 1 bit (1-255)
-U32 c4=0; // Last 4 whole bytes, packed.  Last byte is bits 0-7.
-int bpos=0; // bits in c0 (0 to 7)
-Buf buf(MEM*8);  // Rotating input queue
+// Global context of one model instance.  This information is available to all models.
+struct Shared {
+  int MEM;  // Memory usage scale (power of 2)
+  int y;    // Last bit, 0 or 1, set by encoder
+  int c0;   // Last 0-7 bits of the partial byte with a leading 1 bit (1-255)
+  U32 c4;   // Last 4 whole bytes, packed.  Last byte is bits 0-7.
+  int bpos; // bits in c0 (0 to 7)
+  int pos;  // Number of input bytes in buf (not wrapped)
+  Buf buf;  // Rotating input queue
+  Shared(int mem, int bufsize): MEM(mem), y(0), c0(1), c4(0), bpos(0), pos(0), buf(bufsize, &pos) {}
+private:
+  Shared(const Shared&);
+  Shared& operator=(const Shared&);
+};
+
+// Base class of everything that reads the global context: gives the old global names
+// (y, c0, c4, bpos, pos, buf, MEM) as references into the owning Shared object.
+struct G {
+  Shared& SH;
+  int& y;
+  int& c0;
+  U32& c4;
+  int& bpos;
+  int& pos;
+  Buf& buf;
+  const int MEM;
+  // Everything is allocated zeroed, exactly like the file-scope statics of the original program:
+  // members that no constructor initializes are 0 (instead of heap garbage that differs between builds).
+  static void* operator new(size_t n) {void* p=calloc(1, n); if (!p) throw std::bad_alloc(); return p;}
+  static void operator delete(void* p) {free(p);}
+  explicit G(Shared& s): SH(s), y(s.y), c0(s.c0), c4(s.c4), bpos(s.bpos), pos(s.pos), buf(s.buf), MEM(s.MEM) {}
+};
 
 ///////////////////////////// ilog //////////////////////////////
 
@@ -832,7 +849,7 @@ static void train(short *t, short *w, int n, int err) {
 }
 #endif
 
-class Mixer {
+class Mixer : public G {
   const int N, M, S;  // max inputs, max contexts, max context sets
   Array<short> tx; // N inputs from add()
   Array<short> wx; // N*M weights
@@ -842,8 +859,11 @@ class Mixer {
   int nx;          // Number of inputs in tx, 0 to N
   Array<int> pr;   // last result (scaled 12 bits)
   Mixer* mp;       // points to a Mixer to combine results
+  Mixer(const Mixer&);
+  Mixer& operator=(const Mixer&);
 public:
-  Mixer(int n, int m, int s=1);
+  Mixer(Shared& sh, int n, int m, int s=1);
+  ~Mixer() {delete mp;}
 
   // Adjust weights to minimize coding cost of last prediction
   void update() {
@@ -886,12 +906,12 @@ public:
   }
 };
 
-Mixer::Mixer(int n, int m, int s): N((n+7)&-8), M(m), S(s), tx(N), wx(N*M),
+Mixer::Mixer(Shared& sh, int n, int m, int s): G(sh), N((n+7)&-8), M(m), S(s), tx(N), wx(N*M),
     cxt(S), ncxt(0), base(0), nx(0), pr(S), mp(0) {
   assert(N>0 && (N&7)==0 && M>0);
   for (int i=0; i<S; ++i)
     pr[i]=2048;
-  if (S>1) mp=new Mixer(S, 1, 1);
+  if (S>1) mp=new Mixer(sh, S, 1, 1);
 }
 
 //////////////////////////// APM //////////////////////////////
@@ -905,14 +925,14 @@ Mixer::Mixer(int n, int m, int s): N((n+7)&-8), M(m), S(s), tx(N), wx(N*M),
 //   N-1).  rate determines the learning rate (smaller = faster, default 8).
 //   Probabilities are scaled 12 bits (0-4095).
 
-class ProbMap {
+class ProbMap : public G {
 private:
   int index;     // last p, context
 protected:
   const int N;   // number of contexts
   Array<U16> t;  // [N][33]:  p, context -> p
 public:
-  ProbMap(int n): index(0), N(n), t(n*33) {}
+  ProbMap(Shared& s, int n): G(s), index(0), N(n), t(n*33) {}
   int p(int pr=2048, int cxt=0, int rate=8) {
     assert(pr>=0 && pr<4096 && cxt>=0 && cxt<N && rate>0 && rate<32);
     pr=stretch(pr);
@@ -928,10 +948,10 @@ public:
 // An APM is a ProbMap initialized such that p(pr, cxt) = pr for all cxt.
 class APM: public ProbMap {
 public:
-  APM(int n);
+  APM(Shared& s, int n);
 };
 
-APM::APM(int n): ProbMap(n) {
+APM::APM(Shared& s, int n): ProbMap(s, n) {
   // initialize t[p] -> p
   for (int i=0; i<N; ++i)
     for (int j=0; j<33; ++j)
@@ -949,16 +969,18 @@ APM::APM(int n): ProbMap(n) {
 // Counter state -> probability * 256
 class StateMap {
   int cxt;
+  const int* yp;  // the shared last bit y (bound to a Shared object)
 protected:
   Array<U16> t; // 256 states -> probability * 64K
 public:
-  StateMap(): cxt(0), t(256) {
+  explicit StateMap(Shared* s=0): cxt(0), yp(s?&s->y:0), t(256) {
     for (int i=0; i<256; ++i)
       t[i] = 65536*(nex(i,3)+1)/(nex(i,2)+nex(i,3)+2);
   }
+  void bind(Shared& s) {yp=&s.y;}
   int p(int cx) {
     assert(cx>=0 && cx<256);
-    t[cxt]+=(y<<16)-t[cxt]+128 >> 8;
+    t[cxt]+=(*yp<<16)-t[cxt]+128 >> 8;
     return t[cxt=cx] >> 4;
   }
 };
@@ -1062,7 +1084,7 @@ template <int B> BH<B>::~BH() {
 //     The state is a 16-bit probability that is adjusted after each
 //     prediction.
 
-class NonstationaryContextMap {
+class NonstationaryContextMap : public G {
   U32 cxt;  // Whole byte context hash.
   U8* cp;   // Pointer to bit-oriented context.
   BH<16> t;  // Array of hash tables mapping context to bit history.
@@ -1073,7 +1095,7 @@ public:
     cp=bpos&3?cp+(y+1<<((bpos&3)-1)):t[cxt^c0*9]+1;
     return *cp;
   }
-  NonstationaryContextMap(int m): cxt(0), t(m/16) {cp=t[0]+1;}
+  NonstationaryContextMap(Shared& s, int m): G(s), cxt(0), t(m/16), sm(&s) {cp=t[0]+1;}
   void set(U32 cx) {cxt=cx;}
 
   // Put prediction in m
@@ -1095,7 +1117,7 @@ public:
 };
 
 // Context is not hashed
-class SmallNonstationaryContextMap {
+class SmallNonstationaryContextMap : public G {
   U32 cxt;  // Whole byte context.
   U8* cp;   // Pointer to bit-oriented context.
   Array<U8> t;  // Array of bit histories.
@@ -1106,7 +1128,7 @@ public:
     cp=&t[cxt+c0];
     return *cp;
   }
-  SmallNonstationaryContextMap(int m): cxt(0), t(m/2) {cp=&t[0];}
+  SmallNonstationaryContextMap(Shared& s, int m): G(s), cxt(0), t(m/2), sm(&s) {cp=&t[0];}
   void set(U32 cx) {cxt=cx*256&t.size()-256;}
 
   // Put prediction in m
@@ -1130,11 +1152,11 @@ public:
 // A RunContextMap maps a context into the next byte and a repeat
 // count up to M.  Size should be a power of 2.  Memory usage is 3M/4
 
-class RunContextMap {
+class RunContextMap : public G {
   BH<3> t;
   U8* cp;
 public:
-  RunContextMap(int m): t(m/4) {cp=t[0]+1;}
+  RunContextMap(Shared& s, int m): G(s), t(m/4) {cp=t[0]+1;}
   void set(U32 cx) {  // update count
     if (cp[0]==0 || cp[1]!=buf(1)) cp[0]=1, cp[1]=buf(1);
     else if (cp[0]<255) ++cp[0];
@@ -1159,7 +1181,7 @@ class ContextMap {
   RunContextMap rcm;
   NonstationaryContextMap cm;
 public:
-  ContextMap(int m): rcm(m/4), cm(m) {}
+  ContextMap(Shared& s, int m): rcm(s, m/4), cm(s, m) {}
   void set(U32 cx) {
     rcm.set(cx);
     cm.set(cx);
@@ -1177,7 +1199,7 @@ class SmallContextMap {
   RunContextMap rcm;
   SmallNonstationaryContextMap scm;
 public:
-  SmallContextMap(int m): rcm(m/128), scm(m) {}
+  SmallContextMap(Shared& s, int m): rcm(s, m/128), scm(s, m) {}
   void set(U32 cx) {
     rcm.set(cx);
     scm.set(cx);
@@ -1190,12 +1212,12 @@ public:
 
 // Context is looked up directly.  m=size is power of 2 in bytes.
 // Context should be < m/512.  High bits are discarded.
-class SmallStationaryContextMap {
+class SmallStationaryContextMap : public G {
   Array<U16> t;
   int cxt;
   U16 *cp;
 public:
-  SmallStationaryContextMap(int m): t(m/2), cxt(0) {
+  SmallStationaryContextMap(Shared& s, int m): G(s), t(m/2), cxt(0) {
     assert((m/2&m/2-1)==0); // power of 2?
     for (int i=0; i<t.size(); ++i)
       t[i]=32768;
@@ -1220,14 +1242,15 @@ public:
 
 // matchModel() finds the longest matching context and returns its length
 
-int matchModel(Mixer& m) {
-  const int MAXLEN=2047;  // longest allowed match + 1
-  static Array<int> t(MEM);  // hash table of pointers to contexts
-  static int h=0;  // hash of last 7 bytes
-  static int ptr=0;  // points to next byte of match if any
-  static int len=0;  // length of match, or 0 if no match
-  static int result=0;
-
+struct MatchModel : public G {
+  enum {MAXLEN=2047};  // longest allowed match + 1
+  Array<int> t;  // hash table of pointers to contexts
+  int h;  // hash of last 7 bytes
+  int ptr;  // points to next byte of match if any
+  int len;  // length of match, or 0 if no match
+  int result;
+  explicit MatchModel(Shared& s): G(s), t(MEM), h(0), ptr(0), len(0), result(0) {}
+  int operator()(Mixer& m) {
   if (!bpos) {
     h=h*997*8+buf(1)+1&t.size()-1;  // update context hash
     if (len) ++len, ++ptr;
@@ -1251,7 +1274,8 @@ int matchModel(Mixer& m) {
   m.add(sgn*4*ilog(len));
   m.add(sgn*64*min(len, 32));
   return result;
-}
+  }
+};
 
 //////////////////////////// picModel //////////////////////////
 
@@ -1259,13 +1283,16 @@ int matchModel(Mixer& m) {
 // MSB first (216 bytes per row, 513216 bytes total).  Insert predictions
 // into m.
 
-void picModel(Mixer& m) {
-  static U32 r0, r1, r2, r3;  // last 5 rows, bit 8 is over current pixel
-  static Array<U8> t(0x10200);  // model: cxt -> state
-  const int N=3;  // number of contexts
-  static int cxt[N];  // contexts
-  static StateMap sm[N];
-
+struct PicModel : public G {
+  enum {N=3};  // number of contexts
+  U32 r0, r1, r2, r3;  // last 5 rows, bit 8 is over current pixel
+  Array<U8> t;  // model: cxt -> state
+  int cxt[N];  // contexts
+  StateMap sm[N];
+  explicit PicModel(Shared& s): G(s), r0(0), r1(0), r2(0), r3(0), t(0x10200) {
+    for (int i=0; i<N; ++i) cxt[i]=0, sm[i].bind(s);
+  }
+  void operator()(Mixer& m) {
   // update the model
   for (int i=0; i<N; ++i)
     t[cxt[i]]=nex(t[cxt[i]],y);
@@ -1282,20 +1309,24 @@ void picModel(Mixer& m) {
   // predict
   for (int i=0; i<N; ++i)
     m.add(stretch(sm[i].p(t[cxt[i]])));
-}
+  }
+};
 
 //////////////////////////// wordModel /////////////////////////
 
 // Model English text (words and columns/end of line)
 
-void wordModel(Mixer& m) {
-  static U32 word0=0, word1=0, word2=0, word3=0, word4=0;  // hashes
-  static ContextMap cm1(MEM*4), cm2(MEM*4), cm3(MEM*8), cm4(MEM*8),
-    cm5(MEM*8), cm6(MEM*8), cm7(MEM*8), cm8(MEM*8), wcm(MEM*8);
-  static NonstationaryContextMap lcm1(MEM), lcm2(MEM), lcm3(MEM);
-  static Array<int> wpos(MEM);  // last position of word
-  static int nl1=-3, nl=-2;  // previous, current newline position
-
+struct WordModel : public G {
+  U32 word0, word1, word2, word3, word4;  // hashes
+  ContextMap cm1, cm2, cm3, cm4, cm5, cm6, cm7, cm8, wcm;
+  NonstationaryContextMap lcm1, lcm2, lcm3;
+  Array<int> wpos;  // last position of word
+  int nl1, nl;  // previous, current newline position
+  explicit WordModel(Shared& s): G(s), word0(0), word1(0), word2(0), word3(0), word4(0),
+    cm1(s, MEM*4), cm2(s, MEM*4), cm3(s, MEM*8), cm4(s, MEM*8), cm5(s, MEM*8), cm6(s, MEM*8),
+    cm7(s, MEM*8), cm8(s, MEM*8), wcm(s, MEM*8), lcm1(s, MEM), lcm2(s, MEM), lcm3(s, MEM),
+    wpos(MEM), nl1(-3), nl(-2) {}
+  void operator()(Mixer& m) {
   // Update word hashes
   if (bpos==0) {
     int c=c4&255;
@@ -1345,23 +1376,24 @@ void wordModel(Mixer& m) {
   lcm1.mix(m);
   lcm2.mix(m);
   lcm3.mix(m);
-}
+  }
+};
 
 //////////////////////////// recordModel ///////////////////////
 
 // Model 2-D data with fixed record length.  Also order 1-2 models
 // that include the distance to the last match.
 
-void recordModel(Mixer& m) {
-  const int MAXRUN=1024;
-  static Array<U8> run(MAXRUN);  // candidate record lengths
-  static Array<int> cpos1(256), cpos2(256); // buf(1) -> last 2 positions
-  static Array<int> wpos1(0x10000);  // last position of order 2 context
-  static Array<int> wpos3(MEM);  // last position of order 3 hash
-  static int rlen=2;  // current, previous run length
-  static ContextMap cm1(MEM), cm2(MEM), cm3(MEM), cm4(MEM),
-    cm5(MEM), cm6(MEM);
-
+struct RecordModel : public G {
+  enum {MAXRUN=1024};
+  Array<U8> run;  // candidate record lengths
+  Array<int> cpos1, cpos2; // buf(1) -> last 2 positions
+  Array<int> wpos1;  // last position of order 2 context
+  int rlen;  // current, previous run length
+  ContextMap cm1, cm2, cm3, cm4, cm5, cm6;
+  explicit RecordModel(Shared& s): G(s), run(MAXRUN), cpos1(256), cpos2(256), wpos1(0x10000), rlen(2),
+    cm1(s, MEM), cm2(s, MEM), cm3(s, MEM), cm4(s, MEM), cm5(s, MEM), cm6(s, MEM) {}
+  void operator()(Mixer& m) {
   // Find record length
   if (!bpos) {
     int c=buf(1);
@@ -1394,17 +1426,21 @@ void recordModel(Mixer& m) {
   cm4.mix(m);
   cm5.mix(m);
   cm6.mix(m);
-}
+  }
+};
 
 //////////////////////////// sparseModel ///////////////////////
 
 // Model order 1-2 contexts with gaps.
 
-void sparseModel(Mixer& m) {
-  static ContextMap cm13(MEM/4), cm14(MEM/4), cm15(MEM/4),
-    cm16(MEM/4), cm23(MEM/4), cm24(MEM/4), cm36(MEM/4), cm48(MEM/4);
-  static SmallContextMap scm1(0x20000), scm2(0x20000), scm3(0x20000),
-    scm4(0x20000), scm5(0x20000), scm6(0x20000), scm7(0x20000), scm8(0x20000);
+struct SparseModel : public G {
+  ContextMap cm13, cm14, cm15, cm16, cm23, cm24, cm36, cm48;
+  SmallContextMap scm1, scm2, scm3, scm4, scm5, scm6, scm7, scm8;
+  explicit SparseModel(Shared& s): G(s), cm13(s, MEM/4), cm14(s, MEM/4), cm15(s, MEM/4), cm16(s, MEM/4),
+    cm23(s, MEM/4), cm24(s, MEM/4), cm36(s, MEM/4), cm48(s, MEM/4),
+    scm1(s, 0x20000), scm2(s, 0x20000), scm3(s, 0x20000), scm4(s, 0x20000),
+    scm5(s, 0x20000), scm6(s, 0x20000), scm7(s, 0x20000), scm8(s, 0x20000) {}
+  void operator()(Mixer& m) {
   if (bpos==0) {
     int i=0;
     cm13.set(paq_hash(++i, buf(1), buf(3)));
@@ -1440,36 +1476,40 @@ void sparseModel(Mixer& m) {
   scm6.mix(m);
   scm7.mix(m);
   scm8.mix(m);
-}
+  }
+};
 
 //////////////////////////// bmpModel /////////////////////////////////
 
 // Model a 24-bit color uncompressed .bmp or .tif file.  Return
 // width in pixels if an image file is detected, else 0.
 
-// 32-bit little endian number at buf(i)..buf(i-3)
-inline U32 i4(int i) {
-  return buf(i)+256*buf(i-1)+65536*buf(i-2)+16777216*buf(i-3);
-}
+struct BmpModel : public G {
+  int width, w;  // width of image in pixels, bytes
+  int eoi;     // end of image
+  U32 tiff;  // offset of tif header
+  enum {SC=0x20000};
+  SmallStationaryContextMap scm1, scm2, scm3, scm4, scm5, scm6;
+  ContextMap cm1, cm2, cm3, cm4, cm5, cm6, cm7, cm8;
+  explicit BmpModel(Shared& s): G(s), width(0), w(0), eoi(0), tiff(0),
+    scm1(s, SC), scm2(s, SC), scm3(s, SC), scm4(s, SC), scm5(s, SC), scm6(s, SC*2),
+    cm1(s, MEM/2), cm2(s, MEM/2), cm3(s, MEM/2), cm4(s, MEM/2), cm5(s, MEM/2),
+    cm6(s, 0x40000), cm7(s, 0x40000), cm8(s, MEM/2) {}
 
-// 16-bit
-inline int i2(int i) {
-  return buf(i)+256*buf(i-1);
-}
+  // 32-bit little endian number at buf(i)..buf(i-3)
+  U32 i4(int i) {
+    return buf(i)+256*buf(i-1)+65536*buf(i-2)+16777216*buf(i-3);
+  }
 
-// Square buf(i)
-inline int sqrbuf(int i) {return buf(i)*buf(i);}
+  // 16-bit
+  int i2(int i) {
+    return buf(i)+256*buf(i-1);
+  }
 
-int bmpModel(Mixer& m) {
-  static int width=0, w=0;  // width of image in pixels, bytes
-  static int eoi=0;     // end of image
-  static U32 tiff=0;  // offset of tif header
-  const int SC=0x20000;
-  static SmallStationaryContextMap scm1(SC), scm2(SC),
-    scm3(SC), scm4(SC), scm5(SC), scm6(SC*2);
-  static ContextMap cm1(MEM/2), cm2(MEM/2), cm3(MEM/2),
-    cm4(MEM/2), cm5(MEM/2), cm6(0x40000), cm7(0x40000), cm8(MEM/2);
+  // Square buf(i)
+  int sqrbuf(int i) {return buf(i)*buf(i);}
 
+  int operator()(Mixer& m) {
   // Detect .bmp file header (24 bit color, not compressed)
   if (!bpos && pos>=eoi && buf(54)=='B' && buf(53)=='M'
       && i4(44)==54 && i4(40)==40 && i4(24)==0) {
@@ -1480,7 +1520,6 @@ int bmpModel(Mixer& m) {
     width=w/3;  // width includes pixels on right edge not displayed
     if (eoi-pos>=iwidth*height*3 && eoi-pos<=(iwidth+3)*height*3
         && width>=1 && height>=1) {
-      printf("BMP %dx%d ", width, height);
     }
     else
       eoi=pos;
@@ -1511,9 +1550,7 @@ int bmpModel(Mixer& m) {
       if (width>0 && height>0 && width*height>50 && compression==1
           && (bpp==1||bpp==3))
         eoi=tiff+width*height*bpp, w=width*bpp;
-      if (eoi>pos)
-        printf("TIFF %dx%dx%d ", width, height, bpp);
-      else
+      if (eoi<=pos)
         width=tiff=w=0;
     }
   }
@@ -1560,7 +1597,8 @@ int bmpModel(Mixer& m) {
   cm8.mix(m);
 
   return w;
-}
+  }
+};
 
 //////////////////////////// jpegModel /////////////////////////
 
@@ -1568,15 +1606,6 @@ int bmpModel(Mixer& m) {
 // Only the baseline and 8 bit extended Huffman coded DCT modes are
 // supported.  The model partially decodes the JPEG image to provide
 // context for the Huffman coded symbols.
-
-// Print a JPEG segment at buf[p...] for debugging
-void dump(const char* msg, int p) {
-  printf("%s:", msg);
-  int len=buf[p+2]*256+buf[p+3];
-  for (int i=0; i<len+2; ++i)
-    printf(" %02X", buf[p+i]);
-  printf("\n");
-}
 
 // Detect invalid JPEG data.  The proper response is to silently
 // fall back to a non-JPEG model.
@@ -1589,43 +1618,60 @@ struct HUF {U32 min, max; int val;}; // Huffman decode tables
   // huf[Tc][Th][m] is the minimum, maximum+1, and pointer to codes for
   // coefficient type Tc (0=DC, 1=AC), table Th (0-3), length m+1 (m=0-15)
 
-int jpegModel(Mixer& m) {
+// The part of the JPEG model that is only needed once a JPEG is really found (allocated on demand)
+struct JpegBig {
+  enum {N=15};  // size of t, number of contexts
+  BH<8> t;  // context hash -> bit history
+    // As a cache optimization, the context does not include the last 1-2
+    // bits of huffcode if the length (huffbits) is not a multiple of 3.
+    // The 7 mapped values are for context+{"", 0, 00, 01, 1, 10, 11}.
+  Array<U32> cxt;  // context hashes
+  Array<U8*> cp;  // context pointers
+  StateMap sm[N];
+  Mixer m1;
+  APM a1, a2;
+  int hbcount;
+  JpegBig(Shared& s, int mem): t(mem), cxt(N), cp(N), m1(s, N+1, 800, 4), a1(s, 1024), a2(s, 0x10000), hbcount(0) {
+    for (int i=0; i<N; ++i) sm[i].bind(s);
+  }
+};
 
+struct JpegModel : public G {
   // State of parser
   enum {SOF0=0xc0, SOF1, SOF2, SOF3, DHT, RST0=0xd0, SOI=0xd8, EOI, SOS, DQT,
     DNL, DRI, APP0=0xe0, COM=0xfe, FF};  // Second byte of 2 byte codes
-  static int jpeg=0;  // 1 if JPEG is detected
-  static int next_jpeg=0;  // updated with jpeg on next byte boundary
-  static int app;  // Bytes remaining to skip in APPx or COM field
-  static int sof=0, sos=0, data=0;  // pointers to buf
-  static Array<int> ht(8);  // pointers to Huffman table headers
-  static int htsize=0;  // number of pointers in ht
+  int jpeg;  // 1 if JPEG is detected
+  int next_jpeg;  // updated with jpeg on next byte boundary
+  int app;  // Bytes remaining to skip in APPx or COM field
+  int sof, sos, data;  // pointers to buf
+  Array<int> ht;  // pointers to Huffman table headers
+  int htsize;  // number of pointers in ht
 
   // Huffman decode state
-  static U32 huffcode=0;  // Current Huffman code including extra bits
-  static int huffbits=0;  // Number of valid bits in huffcode
-  static int huffsize=0;  // Number of bits without extra bits
-  static int rs=-1;  // Decoded huffcode without extra bits.  It represents
+  U32 huffcode;  // Current Huffman code including extra bits
+  int huffbits;  // Number of valid bits in huffcode
+  int huffsize;  // Number of bits without extra bits
+  int rs;  // Decoded huffcode without extra bits.  It represents
     // 2 packed 4-bit numbers, r=run of zeros, s=number of extra bits for
     // first nonzero code.  huffcode is complete when rs >= 0.
     // rs is -1 prior to decoding incomplete huffcode.
-  static int mcupos=0;  // position in MCU (0-639).  The low 6 bits mark
+  int mcupos;  // position in MCU (0-639).  The low 6 bits mark
     // the coefficient in zigzag scan order (0=DC, 1-63=AC).  The high
     // bits mark the block within the MCU, used to select Huffman tables.
 
   // Decoding tables
-  static Array<HUF> huf(128);  // Tc*64+Th*16+m -> min, max, val
-  static int mcusize=0;  // number of coefficients in an MCU
-  static int linesize=0; // width of image in MCU
-  static int hufsel[2][10];  // DC/AC, mcupos/64 -> huf decode table
+  Array<HUF> huf;  // Tc*64+Th*16+m -> min, max, val
+  int mcusize;  // number of coefficients in an MCU
+  int linesize; // width of image in MCU
+  int hufsel[2][10];  // DC/AC, mcupos/64 -> huf decode table
 
   // Image state
-  static Array<int> color(10);  // block -> component (0-3)
-  static Array<int> pred(4);  // component -> last DC value
-  static int dc=0;  // DC value of the current block
-  static int width=0;  // Image width in MCU
-  static int row=0, column=0;  // in MCU (column 0 to width-1)
-  static Buf cbuf(0x20000); // Rotating buffer of coefficients, coded as:
+  Array<int> color;  // block -> component (0-3)
+  Array<int> pred;  // component -> last DC value
+  int dc;  // DC value of the current block
+  int width;  // Image width in MCU
+  int row, column;  // in MCU (column 0 to width-1)
+  Buf cbuf; // Rotating buffer of coefficients, coded as:
     // DC: level shifted absolute value, low 4 bits discarded, i.e.
     //   [-1023...1024] -> [0...255].
     // AC: as an RS code: a run of R (0-15) zeros followed by an S (0-15)
@@ -1633,11 +1679,27 @@ int jpegModel(Mixer& m) {
     //   However if R=0, then the format is ssss11xx where ssss is S,
     //   xx is the first 2 extra bits, and the last 2 bits are 1 (since
     //   this never occurs in a valid RS code).
-  static int cpos=0;  // position in cbuf
-  static U32 huff1=0, huff2=0, huff3=0, huff4=0;  // hashes of last codes
-  static int rs1, rs2, rs3, rs4;  // last 4 RS codes
-  static int ssum=0, ssum1=0, ssum2=0, ssum3=0, ssum4=0;
+  int cpos;  // position in cbuf
+  U32 huff1, huff2, huff3, huff4;  // hashes of last codes
+  int rs1, rs2, rs3, rs4;  // last 4 RS codes
+  int ssum, ssum1, ssum2, ssum3, ssum4;
     // sum of S in RS codes in block and last 4 values
+  JpegBig* big;  // context model, created when the first JPEG image data is reached
+
+  explicit JpegModel(Shared& s): G(s), jpeg(0), next_jpeg(0), app(0), sof(0), sos(0), data(0), ht(8), htsize(0),
+    huffcode(0), huffbits(0), huffsize(0), rs(-1), mcupos(0), huf(128), mcusize(0), linesize(0),
+    color(10), pred(4), dc(0), width(0), row(0), column(0), cbuf(0x20000, &cpos), cpos(0),
+    huff1(0), huff2(0), huff3(0), huff4(0), rs1(0), rs2(0), rs3(0), rs4(0),
+    ssum(0), ssum1(0), ssum2(0), ssum3(0), ssum4(0), big(0) {
+    memset(hufsel, 0, sizeof(hufsel));
+  }
+  ~JpegModel() {delete big;}
+private:
+  JpegModel(const JpegModel&);
+  JpegModel& operator=(const JpegModel&);
+public:
+
+  int operator()(Mixer& m) {
 
   // Be sure to quit on a byte boundary
   if (!bpos) next_jpeg=jpeg;
@@ -1776,8 +1838,7 @@ int jpegModel(Mixer& m) {
       }
       jassert(hmax>=1 && hmax<=10);
       width=buf[sof+7]*256+buf[sof+8];  // in pixels
-      int height=buf[sof+5]*256+buf[sof+6];
-      printf("JPEG %dx%d ", width, height);
+      int height=buf[sof+5]*256+buf[sof+6]; (void)height;
       width=(width-1)/(hmax*8)+1;  // in MCU
       jassert(width>0);
       mcusize*=64;  // coefficients per MCU
@@ -1872,16 +1933,16 @@ int jpegModel(Mixer& m) {
   if (!jpeg || !data) return next_jpeg;
 
   // Context model
-  const int N=15;  // size of t, number of contexts
-  static BH<8> t(MEM);  // context hash -> bit history
-    // As a cache optimization, the context does not include the last 1-2
-    // bits of huffcode if the length (huffbits) is not a multiple of 3.
-    // The 7 mapped values are for context+{"", 0, 00, 01, 1, 10, 11}.
-  static Array<U32> cxt(N);  // context hashes
-  static Array<U8*> cp(N);  // context pointers
-  static StateMap sm[N];
-  static Mixer m1(N+1, 800, 4);
-  static APM a1(1024), a2(0x10000);
+  const int N=JpegBig::N;  // size of t, number of contexts
+  if (!big) big=new JpegBig(SH, MEM);
+  BH<8>& t=big->t;
+  Array<U32>& cxt=big->cxt;
+  Array<U8*>& cp=big->cp;
+  StateMap* sm=big->sm;
+  Mixer& m1=big->m1;
+  APM& a1=big->a1;
+  APM& a2=big->a2;
+  int& hbcount=big->hbcount;
 
   // Update model
   if (cp[N-1]) {
@@ -1891,7 +1952,6 @@ int jpegModel(Mixer& m) {
   m1.update();
 
   // Update context
-  static int hbcount=0;
   if (++hbcount>2 || huffbits==0) hbcount=0;
   const int hc=huffcode|1<<huffbits;
   const int coef=(mcupos&63)|color[mcupos>>6]<<6;
@@ -1933,26 +1993,39 @@ int jpegModel(Mixer& m) {
   pr=a2.p(pr, hc&255|coef<<8);
   m.add(stretch(pr));
   return 1;
-}
+  }
+};
 
 //////////////////////////// contextModel //////////////////////
 
 // This combines all the context models with a Mixer.
 
-int contextModel2() {
-  static SmallContextMap cm0(0x200), cm1(0x20000);
-  static ContextMap cm2(MEM), cm3(MEM), cm4(MEM),
-    cm5(MEM*2), cm6(MEM*2), cm7(MEM*2), cm8(MEM*2);
-  static RunContextMap rcm7(MEM), rcm9(MEM), rcm10(MEM);
-  static Mixer m(512, 1024, 4);
+struct ContextModel : public G {
+  SmallContextMap cm0, cm1;
+  ContextMap cm2, cm3, cm4, cm5, cm6, cm7, cm8;
+  RunContextMap rcm7, rcm9, rcm10;
+  Mixer m;
+  JpegModel jpegM;
+  MatchModel matchM;
+  BmpModel bmpM;
+  PicModel picM;
+  WordModel wordM;
+  RecordModel recM;
+  SparseModel sparseM;
+  int col;
+  explicit ContextModel(Shared& s): G(s), cm0(s, 0x200), cm1(s, 0x20000),
+    cm2(s, MEM), cm3(s, MEM), cm4(s, MEM), cm5(s, MEM*2), cm6(s, MEM*2), cm7(s, MEM*2), cm8(s, MEM*2),
+    rcm7(s, MEM), rcm9(s, MEM), rcm10(s, MEM), m(s, 512, 1024, 4),
+    jpegM(s), matchM(s), bmpM(s), picM(s), wordM(s), recM(s), sparseM(s), col(0) {}
 
+  int operator()() {
   m.update();
   m.add(256);
 
   // Test for special file types
-  int isjpeg=jpegModel(m);  // 1 if JPEG is detected, else 0
-  int ismatch=matchModel(m);  // Length of longest matching context
-  int isbmp=bmpModel(m);  // Image width (bytes) if BMP or TIFF detected, or 0
+  int isjpeg=jpegM(m);  // 1 if JPEG is detected, else 0
+  int ismatch=matchM(m);  // Length of longest matching context
+  int isbmp=bmpM(m);  // Image width (bytes) if BMP or TIFF detected, or 0
   if (ismatch>400) {   // Model long matches directly
     m.set(0, 8);
     return m.p();
@@ -1964,7 +2037,6 @@ int contextModel2() {
     return m.p();
   }
   else if (isbmp) {
-    static int col=0;
     if (++col>=24) col=0;
     m.set(2, 8);
     m.set(col, 24);
@@ -2003,10 +2075,10 @@ int contextModel2() {
   rcm9.mix(m);
   rcm10.mix(m);
   cm8.mix(m);
-  picModel(m);
-  wordModel(m);
-  recordModel(m);
-  sparseModel(m);
+  picM(m);
+  wordM(m);
+  recM(m);
+  sparseM(m);
 
   m.set(buf(1)+8, 264);
   m.set(c0, 256);
@@ -2014,7 +2086,8 @@ int contextModel2() {
   m.set(buf(2), 256);
   int pr=m.p();
   return pr;
-}
+  }
+};
 
 //////////////////////////// Predictor /////////////////////////
 
@@ -2023,18 +2096,17 @@ int contextModel2() {
 // p() returns P(1) as a 12 bit number (0-4095).
 // update(y) trains the predictor with the actual bit (0 or 1).
 
-class Predictor {
+class Predictor : public G {
   int pr;  // next prediction
+  APM a1, a2, a3, a4;
+  ContextModel cmodel;
 public:
-  Predictor();
+  explicit Predictor(Shared& s): G(s), pr(2048), a1(s, 256), a2(s, 0x10000), a3(s, 0x10000), a4(s, 0x10000), cmodel(s) {}
   int p() const {assert(pr>=0 && pr<4096); return pr;}
   void update();
 };
 
-Predictor::Predictor(): pr(2048) {}
-
 void Predictor::update() {
-  static APM a1(256), a2(0x10000), a3(0x10000), a4(0x10000);
 
   // Update global context: pos, bpos, c0, c4, buf, nibble
   c0+=c0+y;
@@ -2046,7 +2118,7 @@ void Predictor::update() {
   bpos=(bpos+1)&7;
 
   // Filter the context model with APMs
-  pr=contextModel2();
+  pr=cmodel();
   pr=a1.p(pr, c0)*3+pr>>2;
   int pr2=a2.p(pr, c0+256*buf(1));
   int pr3=a3.p(pr, c0^paq_hash(buf(1), buf(2))&0xffff);
@@ -2057,30 +2129,73 @@ void Predictor::update() {
 //////////////////////////// Encoder ////////////////////////////
 
 // An Encoder does arithmetic encoding.  Methods:
-// Encoder(COMPRESS, f) creates encoder for compression to archive f, which
-//   must be open past any header for writing in binary mode.
-// Encoder(DECOMPRESS, f) creates encoder for decompression from archive f,
-//   which must be open past any header for reading in binary mode.
-// code(i) in COMPRESS mode compresses bit i (0 or 1) to file f.
-// code() in DECOMPRESS mode returns the next decompressed bit from file f.
-//   Global y is set to the last bit coded or decoded by code().
+// Encoder(COMPRESS, shared, io) creates encoder for compression to io (put()).
+// Encoder(DECOMPRESS, shared, io) creates encoder for decompression from io (get()).
+// code(i) in COMPRESS mode compresses bit i (0 or 1).
+// code() in DECOMPRESS mode returns the next decompressed bit.
+//   y of the Shared object is set to the last bit coded or decoded by code().
 // compress(c) in COMPRESS mode compresses one byte.
 // decompress() in DECOMPRESS mode decompresses and returns one byte.
-// flush() should be called exactly once after compression is done and
-//   before closing f.  It does nothing in DECOMPRESS mode.
+// flush() should be called exactly once after compression is done.
+//   It does nothing in DECOMPRESS mode.
+// io.get() returns -1 at the end of the input: the decoder then sees 255 bytes, like the
+// original program did at the EOF of the archive file (getc(archive)&255).
 
 typedef enum {COMPRESS, DECOMPRESS} Mode;
-class Encoder {
+
+// Legacy I/O: bytes go to / come from a FILE (the archive)
+struct FileIO {
+  FILE* f;
+  explicit FileIO(FILE* file): f(file) {}
+  void put(int c) {putc(c, f);}
+  int get() {return getc(f);}
+};
+
+// Thrown when the compressed output does not fit
+struct BlockOverflow {};
+
+// Block I/O: bytes go to / come from memory, never beyond the given bounds
+struct MemIO {
+  const U8* in;
+  size_t inLen, inPos;
+  U8* out;
+  size_t outCap, outPos;
+  MemIO(const U8* i, size_t il, U8* o, size_t oc): in(i), inLen(il), inPos(0), out(o), outCap(oc), outPos(0) {}
+  void put(int c) {
+    if (outPos>=outCap) throw BlockOverflow();
+    out[outPos++]=(U8)c;
+  }
+  int get() {return inPos<inLen ? in[inPos++] : -1;}
+};
+
+template <class IO> class Encoder {
+public:
+  // Everything is allocated zeroed, exactly like the file-scope statics of the original program:
+  // members that no constructor initializes are 0 (instead of heap garbage that differs between builds).
+  static void* operator new(size_t n) {void* p=calloc(1, n); if (!p) throw std::bad_alloc(); return p;}
+  static void operator delete(void* p) {free(p);}
 private:
   Predictor predictor;
+  Shared& SH;
   const Mode mode;       // Compress or decompress?
-  FILE* archive;         // Compressed data file
+  IO io;                 // Compressed data
   U32 x1, x2;            // Range, initially [0, 1), scaled by 2^32
   U32 x;                 // Decompress mode: last 4 input bytes of archive
 public:
-  Encoder(Mode m, FILE* f);
-  void flush();
+  Encoder(Mode m, Shared& s, IO i):
+      predictor(s), SH(s), mode(m), io(i), x1(0), x2(0xffffffff), x(0) {
+    if (mode==DECOMPRESS) {  // x = first 4 bytes of archive
+      for (int j=0; j<4; ++j)
+        x=(x<<8)+(io.get()&255);
+    }
+  }
+  IO& source() {return io;}
+  void flush() {
+    if (mode==COMPRESS)
+      io.put(x1>>24);  // Flush first unequal byte of range
+  }
   int code(int i=0) {    // Compress bit y or return decompressed bit
+    int& y=SH.y;
     int p=predictor.p();
     p += p < 2048;
     U32 xmid = x1 + ((x2-x1) >> 6) * (p >> 6) + ((x2-x1) >> 12) * (p & 63);
@@ -2089,10 +2204,10 @@ public:
     y ? (x2=xmid) : (x1=xmid+1);
     predictor.update();
     while (((x1^x2)&0xff000000)==0) {  // pass equal leading bytes of range
-      if (mode==COMPRESS) putc(x2>>24, archive);
+      if (mode==COMPRESS) io.put(x2>>24);
       x1<<=8;
       x2=(x2<<8)+255;
-      if (mode==DECOMPRESS) x=(x<<8)+(getc(archive)&255);  // EOF is OK
+      if (mode==DECOMPRESS) x=(x<<8)+(io.get()&255);  // EOF is OK
     }
     return y;
   }
@@ -2114,304 +2229,53 @@ public:
   }
 };
 
-Encoder::Encoder(Mode m, FILE* f): 
-    mode(m), archive(f), x1(0), x2(0xffffffff), x(0) {
-  if (mode==DECOMPRESS) {  // x = first 4 bytes of archive
-    for (int i=0; i<4; ++i)
-      x=(x<<8)+(getc(archive)&255);
-  }
-}
+//////////////////////////// legacy interface ////////////////////////////
 
-void Encoder::flush() {
-  if (mode==COMPRESS)
-    putc(x1>>24, archive);  // Flush first unequal byte of range
-}
+// The legacy interface (one archive = one endless model, see compress.cpp) uses one global
+// instance.  The memory scale is set by setMode(), the history buffer is always 8 MB.
+static int legacyMEM=0x100000;
 
+struct Legacy {
+  // Everything is allocated zeroed, exactly like the file-scope statics of the original program:
+  // members that no constructor initializes are 0 (instead of heap garbage that differs between builds).
+  static void* operator new(size_t n) {void* p=calloc(1, n); if (!p) throw std::bad_alloc(); return p;}
+  static void operator delete(void* p) {free(p);}
+  Shared sh;
+  Encoder<FileIO> en;
+  Legacy(Mode m, FILE* f): sh(legacyMEM, 0x100000*8), en(m, sh, FileIO(f)) {}
+};
 
-//////////////////////////// main program ////////////////////////////
+static Legacy *e = NULL;
 
-// Read one line, return NULL at EOF or ^Z.  f may be opened ascii or binary.
-// Trailing \r\n is dropped.  Lines longer than MAXLINE-1=511 are truncated.
-
-/*char *getline(FILE *f=stdin) {
-  const int MAXLINE=512;
-  static char s[MAXLINE];
-  int len=0, c;
-  while ((c=getc(f))!=EOF && c!=26 && c!='\n' && len<MAXLINE-1) {
-    if (c!='\r' && len<MAXLINE-1)
-      s[len++]=c;
-  }
-  s[len]=0;
-  if (c==EOF || c==26)
-    return 0;
-  else
-    return s;
-}*/
-
-// Print i bytes compressed so far, leaving curser in place.
-/*inline void print_status(long i) {
-  if ((i&0x3fff)==0 && i>0)
-     printf("%10ld \b\b\b\b\b\b\b\b\b\b\b", i);
-}*/
-
-// Compress/decompress files.  Usage: paq7 archive files...
-// If archive does not exist, it is created and the named files are
-// compressed.  If there are no file name arguments after the archive,
-// then file names are read from input up to a blank line or EOF.
-// If archive already exists, then the files in the archive are either
-// extracted, or compared if the file already exists.  The files
-// are extracted to the names listed on the command line in the
-// order they were stored, defaulting to the stored names.
-
-/*int main(int argc, char** argv) {
-  clock_t start_time=clock();  // start timer
-  long total_size=0;  // uncompressed size of all files
-
-  // Check for args
-  if (argc<2) {
-    printf(PROGNAME " compressor/archiver (C) 2005, Matt Mahoney.\n"
-      "Free under GPL, http://www.gnu.org/licenses/gpl.txt\n\n"
-      "To compress: " PROGNAME " [-option] archive files...  (archive will be created)\n"
-      "Or (Windows): dir/b | " PROGNAME " archive  (file names read from input)\n"
-      "To decompress/compare: " PROGNAME " archive [files...] (defaults to stored names)\n"
-      "To view contents: more < archive\n\n"
-      "Options are -1 to -5 (use 62, 96, 163, 296, 525 MB memory), default -3\n"
-      "You can't add/extract single files.  Max total file size is 2GB\n");
-    return 0;
-  }
-
-    // Get option
-  int option='3';
-  if (argv[1][0]=='-')
-    option=argv[1][1], ++argv, --argc;
-  if (option<32) option=32;
-  if (option<'1'||option>'5')
-    fprintf(stderr, "Bad option -%c (use -1 to -5)\n", option), exit(1);
-
-  // Test for archive.  If none, create one and write a header.
-  // The first line is PROGNAME.  This is followed by a list of
-  // file sizes (as decimal numbers) and names, separated by a tab
-  // and ending with \r\n.  The last entry is followed by ^Z
-  Mode mode=DECOMPRESS;
-  FILE *f=fopen(argv[1], "rb");
-  if (!f) {
-    mode=COMPRESS;
-
-    f=fopen(argv[1], "wb");
-    if (!f)
-      perror(argv[1]), exit(1);
-    fprintf(f, "%s -%c\r\n", PROGNAME, option);
-
-    // Get filenames
-    if (argc==2)
-      printf("Enter names of files to compress, followed by blank line\n");
-    int i=2;
-    while (true) {
-      char *filename;
-      if (argc==2) {
-        filename=getline();
-        if (!filename || !filename[0])
-          break;
-      }
-      else {
-        if (i==argc)
-          break;
-        filename=argv[i++];
-      }
-
-      // Test if files exist and get their sizes, store in archive header
-      FILE *fi=fopen(filename, "rb");
-      if (!fi)
-        perror(filename);
-      else {
-        fseek(fi, 0, SEEK_END);  // get size
-        long size=ftell(fi);
-        total_size+=size;
-        if (size<-1 || total_size<0) {
-          fprintf(stderr, "File sizes must total less than 2 gigabytes\n");
-          fprintf(f, "-1\tError: over 2 GB\r\n");
-          exit(1);
-        }
-        if (size==-1)
-          perror(filename);
-        else
-          fprintf(f, "%ld\t%s\r\n", size, filename);
-        fclose(fi);
-      }
-    }
-    fputc(26, f);  // EOF
-    fclose(f);
-  }
-
-  // Read existing archive. Two pointers (header and body) track the
-  // current filename and current position in the compressed data.
-  if (mode==COMPRESS)
-    f=fopen(argv[1], "r+b");
-  else
-    f=fopen(argv[1], "rb");
-  if (!f)
-    perror(argv[1]), exit(1);
-  long header, body;  // file positions in header, body
-  char *filename=getline(f);  // check header
-  if (!filename || strncmp(filename, PROGNAME " -", strlen(PROGNAME)+2))
-    fprintf(stderr, "%s: not a " PROGNAME " file\n", argv[1]), exit(1);
-  option=filename[strlen(filename)-1];
-  MEM=0x40000<<option-'1';
-  header=ftell(f);
-
-  // Initialize encoder at end of header
-  if (mode==COMPRESS)
-    fseek(f, 0, SEEK_END);
-  else {  // body starts after ^Z in file
-    int c;
-    while ((c=getc(f))!=EOF && c!=26)
-      ;
-    if (c!=26)
-      fprintf(stderr, "Archive %s is incomplete\n", argv[1]), exit(1);
-  }
-  Encoder en(mode, f);
-  body=ftell(f);
-
-  // Compress/decompress files listed on command line, or header if absent.
-  int filenum=1;  // command line index
-  total_size=0;
-  fseek(f, header, SEEK_SET);
-  while ((filename=getline(f))!=0) {
-    long size=atol(filename);  // parse size and filename, separated by tab
-    total_size+=size;
-    while (*filename && *filename!='\t')
-      ++filename;
-    if (*filename=='\t')
-      ++filename;
-    printf("%ld\t%s", size, filename);
-    if (mode==DECOMPRESS && ++filenum<argc
-        && strcmp(argv[filenum], filename)) {
-      printf(" -> %s", argv[filenum]);
-      filename=argv[filenum];
-    }
-    printf(": ");
-    if (size<0 || total_size<0) break;
-    header=ftell(f);
-    fseek(f, body, SEEK_SET);
-
-    // If file exists in COMPRESS mode, compare, else compress/decompress
-    FILE *fi=fopen(filename, "rb");
-    if (mode==COMPRESS) {
-      if (!fi)
-        perror(filename), exit(1);
-      for (long i=0; i<size; ++i) {
-        print_status(i);
-        en.compress(getc(fi));
-      }
-      printf(" -> %4ld  \n", ftell(f)-body);
-    }
-    else {  // DECOMPRESS
-      if (fi) {  // compare
-        int c1, c2;
-        bool diff=false;
-        for (long i=0; i<size; ++i) {
-          print_status(i);
-          c1=getc(fi);
-          c2=en.decompress();
-          if (c1!=c2 && !diff) {
-            printf("differ at %ld: file=%d archive=%d\n", i, c1, c2);
-            diff=true;
-          }
-        }
-        if (!diff) {
-          if (getc(fi)!=EOF)
-            printf("file is longer\n");
-          else
-            printf("identical \n");
-        }
-      }
-      else {  // extract
-        fi=fopen(filename, "wb");
-        if (fi) {
-          for (long i=0; i<size; ++i) {
-            print_status(i);
-            putc(en.decompress(), fi);
-          }
-          fclose(fi);
-          fi=0;
-          printf("extracted \n");
-        }
-        else {  // skip
-          perror(filename);
-          for (long i=0; i<size; ++i)
-            en.decompress();
-        }
-      }
-    }
-    if (fi)
-      fclose(fi);
-    body=ftell(f);
-    fseek(f, header, SEEK_SET);
-  }
-  fseek(f, body, SEEK_SET);
-  en.flush();
-
-  // Print stats
-  if (f) {
-    if (mode==DECOMPRESS && filenum<argc-1)
-      printf("No more files to extract\n");
-    fseek(f, 0, SEEK_END);
-    long compressed_size=ftell(f);
-    if (mode==COMPRESS)
-      printf("%ld -> %ld", total_size, compressed_size);
-    else
-      printf("%ld -> %ld", compressed_size, total_size);
-    start_time=clock()-start_time;
-    if (compressed_size>0 && total_size>0 && start_time>0) {
-      printf(" (%1.4f bpc) in %1.2f sec (%1.3f KB/sec)",
-        8.0*compressed_size/total_size,
-        (double)start_time/CLOCKS_PER_SEC,
-        0.001*total_size*CLOCKS_PER_SEC/start_time);
-    }
-    printf("\n");
-    fclose(f);
-  }
-  return 0;
-}*/
+} // namespace kgbpaq7
 
 extern "C" __declspec(dllexport) void kgbcompress(FILE *, char *, unsigned __int64);
 extern "C" __declspec(dllexport) void setMode(char);
 extern "C" __declspec(dllexport) void kgbdecompress(FILE *, char *, unsigned __int64);
 
-Encoder *e = NULL;
-
 void kgbcompress(FILE *archive, char *data, unsigned __int64 size){
-	if(e == NULL)
-		e = new Encoder(COMPRESS, archive);
-
-	/*for(unsigned __int64 i=0;i<size;i++){
-		e->compress(data[i]);
-	}*/
+	if(kgbpaq7::e == NULL)
+		kgbpaq7::e = new kgbpaq7::Legacy(kgbpaq7::COMPRESS, archive);
 
 	char *last = &data[size];
 	for(;data!=last;data++){
-		e->compress(*data);
+		kgbpaq7::e->en.compress(*data);
 	}
 }
 
 void setMode(char mode){
 	if(mode >= 0 && mode <= 9){
-		//MEM=0x40000<<mode;
-		MEM = 0x4000<<mode;
-		//printf("mem: %d\n", MEM);
+		kgbpaq7::legacyMEM = 0x4000<<mode;
 	}
 }
 
 void kgbdecompress(FILE *archive, char *data, unsigned __int64 size){
-	if(e == NULL)
-		e = new Encoder(DECOMPRESS, archive);
+	if(kgbpaq7::e == NULL)
+		kgbpaq7::e = new kgbpaq7::Legacy(kgbpaq7::DECOMPRESS, archive);
 
-	/*for(unsigned __int64 i=0;i<size;i++){
-		data[i] = e->decompress();
-	}*/
 	char *last = &data[size];
 	for(;data!=last;data++){
-		*data = e->decompress();
+		*data = (char)kgbpaq7::e->en.decompress();
 	}
 }
 
@@ -2421,11 +2285,132 @@ BOOL APIENTRY DllMain( HMODULE hModule,
 					 )
 {
 	switch(ul_reason_for_call){
-		case DLL_PROCESS_DETACH: if(e != NULL) e->flush(); break;
+		case DLL_PROCESS_DETACH: if(kgbpaq7::e != NULL) kgbpaq7::e->en.flush(); break;
 	}
-	
+
 	return TRUE;
 }
+
+//////////////////////////// block interface ////////////////////////////
+
+#ifndef SFX
+#include "../common/kgb_block_api.h"
+
+namespace kgbpaq7 {
+
+// mode 0..9 (others are clamped) -> MEM = 0x4000<<mode, exactly the scale of the legacy setMode().
+static int blockMEM(int mode) {
+  if (mode<0) mode=0;
+  if (mode>9) mode=9;
+  return 0x4000<<mode;
+}
+
+// history buffer: 8 MB, or MEM*8 for the biggest modes
+static int blockBuf(int mode) {
+  int b=blockMEM(mode)*8;
+  return b<0x800000 ? 0x800000 : b;
+}
+
+const size_t MAXBLOCK=0x7ff00000;
+
+} // namespace kgbpaq7
+
+extern "C" __declspec(dllexport) int __cdecl kgbBlockVersion(void) {
+  return KGB_BLOCK_API_VERSION;
+}
+
+// Stored fallback: the block is never bigger than inLen+1.
+extern "C" __declspec(dllexport) size_t __cdecl kgbBlockBound(int mode, size_t inLen) {
+  (void)mode;
+  return inLen+1;
+}
+
+// Bytes of the model of one call (history buffer included), measured by constructing it.
+extern "C" __declspec(dllexport) unsigned long long __cdecl kgbBlockMemory(int mode) {
+  using namespace kgbpaq7;
+  try {
+    const size_t before=g_allocBytes;
+    {
+      Shared sh(blockMEM(mode), blockBuf(mode));
+      std::unique_ptr<Predictor> p(new Predictor(sh));
+      std::unique_ptr<JpegBig> j(new JpegBig(sh, sh.MEM));  // allocated on demand when a JPEG is found
+      return (unsigned long long)(g_allocBytes-before)+sizeof(Predictor)+sizeof(JpegBig);
+    }
+  }
+  catch (...) {
+    return 0;
+  }
+}
+
+extern "C" __declspec(dllexport) int __cdecl kgbBlockCompress(int mode, const void* in, size_t inLen, void* out, size_t outCap, size_t* outLen) {
+  using namespace kgbpaq7;
+  if (!outLen) return KGB_BLOCK_ERR_PARAM;
+  *outLen=0;
+  if ((!in && inLen) || (!out && outCap) || inLen>MAXBLOCK) return KGB_BLOCK_ERR_PARAM;
+  if (outCap<1) return KGB_BLOCK_ERR_SMALL;
+  U8* o=(U8*)out;
+  const U8* data=(const U8*)in;
+  if (inLen==0) {
+    o[0]=0;
+    *outLen=1;
+    return KGB_BLOCK_OK;
+  }
+  try {
+    size_t limit=outCap-1;
+    if (limit>inLen) limit=inLen;
+    try {
+      Shared sh(blockMEM(mode), blockBuf(mode));
+      std::unique_ptr< Encoder<MemIO> > en(new Encoder<MemIO>(COMPRESS, sh, MemIO(0, 0, o+1, limit)));
+      for (size_t i=0; i<inLen; ++i)
+        en->compress(data[i]);
+      en->flush();
+      o[0]=1;
+      *outLen=en->source().outPos+1;
+      return KGB_BLOCK_OK;
+    }
+    catch (BlockOverflow&) {}  // incompressible (or output buffer too small): store
+    if (outCap<inLen+1) return KGB_BLOCK_ERR_SMALL;
+    o[0]=0;
+    memcpy(o+1, data, inLen);
+    *outLen=inLen+1;
+    return KGB_BLOCK_OK;
+  }
+  catch (std::bad_alloc&) {
+    return KGB_BLOCK_ERR_NOMEM;
+  }
+  catch (...) {
+    return KGB_BLOCK_ERR_INTERNAL;
+  }
+}
+
+extern "C" __declspec(dllexport) int __cdecl kgbBlockDecompress(int mode, const void* in, size_t inLen, void* out, size_t outLen) {
+  using namespace kgbpaq7;
+  if ((!in && inLen) || (!out && outLen) || outLen>MAXBLOCK) return KGB_BLOCK_ERR_PARAM;
+  if (outLen==0) return KGB_BLOCK_OK;
+  if (inLen<1) return KGB_BLOCK_ERR_CORRUPT;
+  const U8* src=(const U8*)in;
+  U8* dst=(U8*)out;
+  if (src[0]==0) {  // stored
+    if (inLen!=outLen+1) return KGB_BLOCK_ERR_CORRUPT;
+    memcpy(dst, src+1, outLen);
+    return KGB_BLOCK_OK;
+  }
+  if (src[0]!=1) return KGB_BLOCK_ERR_CORRUPT;
+  try {
+    Shared sh(blockMEM(mode), blockBuf(mode));
+    std::unique_ptr< Encoder<MemIO> > en(new Encoder<MemIO>(DECOMPRESS, sh, MemIO(src+1, inLen-1, 0, 0)));
+    for (size_t i=0; i<outLen; ++i)
+      dst[i]=(U8)en->decompress();
+    return KGB_BLOCK_OK;
+  }
+  catch (std::bad_alloc&) {
+    return KGB_BLOCK_ERR_NOMEM;
+  }
+  catch (...) {
+    return KGB_BLOCK_ERR_INTERNAL;
+  }
+}
+#endif  // SFX
 
 #ifdef _MANAGED
 #pragma managed(pop)
