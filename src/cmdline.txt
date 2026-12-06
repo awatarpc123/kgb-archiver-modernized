@@ -3,10 +3,15 @@ kgb2compressor.exe
 Compress:
 -m(c|d|t|u)	- mode (Compress, Decompress, Test, Update (not implemented))
 -f(k|z)		- format (Kgb, Zip)
--ppassword	- password
--a(0-7)		- algorithm for KGB mode-> 0 - no compression, 1-7 - PAQ1-PAQ7 algorithm
+-ppassword	- password (format KGB3: the whole password, Unicode; formats KGB/KGB2: the first 32 ANSI bytes)
+-a(0-9)		- algorithm for KGB mode-> 0 - no compression, 1-7 - PAQ1-PAQ7, 8 - PAQ8, 9 - ZSTD
+		  0-6 and 7 with -c write the old format KGB2, 7 (without -c), 8 and 9 write the multithreaded format KGB3
+-l(0-9)		- compression level
+-c		- algorithm 7: write the old format KGB2 (one thread, readable by KGB Archiver 2 from 2008)
+-jN		- number of threads of the format KGB3 (default: automatic)
+-BN		- block size of the format KGB3 in MiB, 1-256 (default 16, ZSTD 4)
 -s		- sfx
--k		- keep full path
+-k		- keep full path (format KGB3: the path below the drive letter is stored)
 -t"file"	- file contains list of files to compress (in addition to command line) (TODO)
 Ex:
 kgb2compressor.exe -mc -fk -a6 -l5 archive_name "file1" "file2"
