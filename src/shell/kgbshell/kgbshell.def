@@ -1,0 +1,4 @@
+LIBRARY kgbshell
+EXPORTS
+    DllGetClassObject   PRIVATE
+    DllCanUnloadNow     PRIVATE

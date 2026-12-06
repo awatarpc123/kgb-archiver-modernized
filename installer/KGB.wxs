@@ -1,0 +1,171 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  KGB Archiver 2 - Windows Installer package (WiX Toolset v5).
+
+  Built by installer\build.ps1:
+     wix build -arch x64|x86 -d Arch=x64|x86 -bindpath Out=<out\Platform\Release> -bindpath Installer=<installer> ...
+  The program files come from the generated fragment Harvest.<arch>.wxs (ComponentGroup "HarvestedFiles"), which lists the
+  whole output folder at build time - new DLLs from the compression work are included without editing this file.
+
+  There are NO custom actions: the classic shell extension, the .kgb association, the start menu shortcuts are authored
+  declaratively, so the uninstall removes everything and the old "setupNGEN.exe" step (NGEN + regsvr32, error 1721 on Windows 11)
+  is gone.
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+
+  <?if $(Arch) = x64?>
+    <?define ArchSuffix = "x64"?>
+    <?define ShellExtDll = "shellext64.dll"?>
+    <?define ShellExtClsid = "{3E1433DE-7E98-441b-B4D1-4D33F40408FF}"?>
+    <?define ShellExtHandler = "KGBShellEx64"?>
+    <?define DotNetRoot = "[ProgramFiles64Folder]dotnet"?>
+  <?else?>
+    <?define ArchSuffix = "x86"?>
+    <?define ShellExtDll = "shellext.dll"?>
+    <?define ShellExtClsid = "{0E3EB241-8420-4ab3-97DE-9B8EC429CCC0}"?>
+    <?define ShellExtHandler = "KGBShellEx"?>
+    <?define DotNetRoot = "[ProgramFilesFolder]dotnet"?>
+  <?endif?>
+
+  <Package Name="KGB Archiver 2"
+           Manufacturer="Tomasz Pawlak (KGB Archiver 2 modernized)"
+           Version="2.1.0"
+           UpgradeCode="946708D7-6CD3-4507-A10A-BEAD327E4DB3"
+           Scope="perMachine"
+           Language="1033"
+           InstallerVersion="500"
+           Compressed="yes">
+
+    <SummaryInformation Description="KGB Archiver 2 ($(ArchSuffix)) - file archiver with PAQ compression" />
+
+    <!-- Same UpgradeCode for the x64 and x86 package: installing one replaces the other (one flavour at a time). -->
+    <MajorUpgrade AllowSameVersionUpgrades="yes"
+                  DowngradeErrorMessage="A newer version of KGB Archiver 2 is already installed. Uninstall it first if you really want to go back." />
+
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <Icon Id="KgbIcon.ico" SourceFile="!(bindpath.Src)\ico\kgb.ico" />
+    <Property Id="ARPPRODUCTICON" Value="KgbIcon.ico" />
+    <Property Id="ARPCOMMENTS" Value="KGB Archiver 2 - modernized build (.NET 10, $(ArchSuffix))" />
+
+    <!-- Public properties, set on the command line, e.g.  msiexec /i "KGB Archiver 2 (x64).msi" ASSOCIATE_KGB=0 -->
+    <Property Id="ASSOCIATE_KGB" Value="1" Secure="yes" />   <!-- 1 = associate .kgb files with the program -->
+    <Property Id="CLASSIC_MENU" Value="1" Secure="yes" />    <!-- 1 = register the classic (IContextMenu) shell extension -->
+    <Property Id="SKIP_PREREQS" Secure="yes" />              <!-- any value = do not check .NET / VC++ runtimes -->
+
+    <!-- ===================== prerequisites ===================== -->
+    <!-- .NET 10 Desktop Runtime: PresentationFramework.dll >= 10.0 in <dotnet>\shared\Microsoft.WindowsDesktop.App\<version>\
+         (the search depth of 1 sub folder is set on the DrLocator row of the file by build.ps1 after "wix build": WiX puts @Depth on the
+         directory row, where it has no effect for this search) -->
+    <Property Id="DOTNET10_FOUND" Secure="yes">
+      <DirectorySearch Id="DotNetDesktopDir" Path="$(DotNetRoot)\shared\Microsoft.WindowsDesktop.App">
+        <FileSearch Id="DotNetDesktopFile" Name="PresentationFramework.dll" MinVersion="10.0.0.0" />
+      </DirectorySearch>
+    </Property>
+    <!-- Visual C++ 2015-2022 Redistributable (the programs are built with /MD; 14.40+ needed by toolset 14.4x/14.5x binaries) -->
+    <Property Id="VCRT_INSTALLED" Secure="yes">
+      <RegistrySearch Id="VcrtInstalled" Root="HKLM" Key="SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\$(ArchSuffix)" Name="Installed" Type="raw" />
+    </Property>
+    <Property Id="VCRT_MINOR" Secure="yes">
+      <RegistrySearch Id="VcrtMinor" Root="HKLM" Key="SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\$(ArchSuffix)" Name="Minor" Type="raw" />
+    </Property>
+
+    <Launch Condition="Installed OR SKIP_PREREQS OR DOTNET10_FOUND"
+            Message="KGB Archiver 2 needs the .NET 10 Desktop Runtime ($(ArchSuffix)), which was not found. Install it from https://dotnet.microsoft.com/download/dotnet/10.0 (.NET Desktop Runtime 10, Windows $(ArchSuffix)) and run this setup again." />
+    <Launch Condition="Installed OR SKIP_PREREQS OR (VCRT_INSTALLED = &quot;#1&quot; AND VCRT_MINOR &gt;= &quot;#40&quot;)"
+            Message="KGB Archiver 2 needs the Microsoft Visual C++ 2015-2022 Redistributable ($(ArchSuffix)) 14.40 or newer. Get it from https://aka.ms/vs/17/release/vc_redist.$(ArchSuffix).exe and run this setup again." />
+
+    <!-- ===================== directories ===================== -->
+    <StandardDirectory Id="ProgramFiles6432Folder">
+      <Directory Id="INSTALLFOLDER" Name="KGB Archiver 2" />
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="AppMenuDir" Name="KGB Archiver 2" />
+    </StandardDirectory>
+
+    <!-- ===================== user interface ===================== -->
+    <WixVariable Id="WixUILicenseRtf" Value="!(bindpath.Src)\gpl.rtf" />
+    <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
+
+    <!-- ===================== feature ===================== -->
+    <Feature Id="Main" Title="KGB Archiver 2" Level="1" AllowAdvertise="yes" AllowAbsent="no">
+      <ComponentGroupRef Id="HarvestedFiles" />
+      <ComponentGroupRef Id="ExtraFiles" />
+      <ComponentRef Id="ClassicShellExtension" />
+      <ComponentRef Id="KgbFileAssociation" />
+      <?if $(Arch) = x64?>
+        <ComponentGroupRef Id="ModernMenuPackage" />
+      <?endif?>
+    </Feature>
+  </Package>
+
+  <!-- ===================== files that are not part of the build output ===================== -->
+  <Fragment>
+    <ComponentGroup Id="ExtraFiles" Directory="INSTALLFOLDER">
+      <Component Id="cmpGpl"       Guid="{5D0A94D5-33AB-4C79-9A04-7F7D2C9F1B01}"><File Id="filGpl"       Source="!(bindpath.Src)\gpl.rtf" /></Component>
+      <Component Id="cmpDonations" Guid="{5D0A94D5-33AB-4C79-9A04-7F7D2C9F1B02}"><File Id="filDonations" Source="!(bindpath.Src)\donations.htm" /></Component>
+      <Component Id="cmpLoading"   Guid="{5D0A94D5-33AB-4C79-9A04-7F7D2C9F1B03}"><File Id="filLoading"   Source="!(bindpath.Src)\loading.gif" /></Component>
+      <!-- start menu shortcut lives in the component of its target (per-machine start menu, no HKCU key path needed) -->
+      <Component Id="cmpReadme"    Guid="{5D0A94D5-33AB-4C79-9A04-7F7D2C9F1B04}">
+        <File Id="filReadme" Source="!(bindpath.Src)\help\readme.htm" KeyPath="yes">
+          <Shortcut Id="scReadme" Directory="AppMenuDir" Name="KGB Archiver 2 Readme" Advertise="yes" />
+        </File>
+      </Component>
+      <!-- the GUI writes these as DefaultIcon of the .kgb / .zip associations (Form1.h) -->
+      <Component Id="cmpKgbIco"    Guid="{5D0A94D5-33AB-4C79-9A04-7F7D2C9F1B05}"><File Id="filKgbIco"    Source="!(bindpath.Src)\ico\kgb.ico" /></Component>
+      <Component Id="cmpZipIco"    Guid="{5D0A94D5-33AB-4C79-9A04-7F7D2C9F1B06}"><File Id="filZipIco"    Source="!(bindpath.Src)\ico\zip.ico" /></Component>
+    </ComponentGroup>
+  </Fragment>
+
+<!-- ===================== .kgb association (ProgId name expected by the GUI: KGBArchiver2_kgb) ===================== -->
+  <Fragment>
+    <Component Id="KgbFileAssociation" Directory="INSTALLFOLDER" Guid="{5D0A94D5-33AB-4C79-9A04-7F7D2C9F1B20}" Condition="ASSOCIATE_KGB = 1">
+      <RegistryValue Root="HKLM" Key="Software\KGB Archiver 2" Name="AssociateKgb" Type="integer" Value="1" KeyPath="yes" />
+      <ProgId Id="KGBArchiver2_kgb" Description="KGB Archiver 2 archive">
+        <Extension Id="kgb" ContentType="application/x-kgb-archive">
+          <Verb Id="open" Command="Open" TargetFile="KgbGuiExe" Argument="&quot;%1&quot;" />
+        </Extension>
+      </ProgId>
+      <RegistryValue Root="HKLM" Key="Software\Classes\KGBArchiver2_kgb\DefaultIcon" Type="string" Value="[INSTALLFOLDER]kgb.ico" />
+    </Component>
+  </Fragment>
+
+  <!-- ===================== classic shell extension (IContextMenu - "Show more options" on Windows 11) =====================
+       Exactly what ShellExt.Cpp::DllRegisterServer writes, authored declaratively (so Uninstall removes it):
+         *\ShellEx\ContextMenuHandlers\<handler>           (default) = CLSID
+         Directory\ShellEx\ContextMenuHandlers\<handler>   (default) = CLSID
+         CLSID\<clsid>\InProcServer32                      (default) = <dll path>, ThreadingModel = Apartment
+         ...\Shell Extensions\Approved                      <clsid> = "KGB Archiver shell extension"
+       (the original code used RegSetValue with a sub key name, which created sub keys "ThreadingModel" and "<clsid>"
+        instead of values; here they are the real values the shell expects.) -->
+  <Fragment>
+    <Component Id="ClassicShellExtension" Directory="INSTALLFOLDER" Guid="{5D0A94D5-33AB-4C79-9A04-7F7D2C9F1B30}" Condition="CLASSIC_MENU = 1">
+      <RegistryKey Root="HKLM" Key="Software\Classes\*\ShellEx\ContextMenuHandlers\$(ShellExtHandler)">
+        <RegistryValue Type="string" Value="$(ShellExtClsid)" />
+      </RegistryKey>
+      <RegistryKey Root="HKLM" Key="Software\Classes\Directory\ShellEx\ContextMenuHandlers\$(ShellExtHandler)">
+        <RegistryValue Type="string" Value="$(ShellExtClsid)" />
+      </RegistryKey>
+      <RegistryKey Root="HKLM" Key="Software\Classes\CLSID\$(ShellExtClsid)\InProcServer32">
+        <RegistryValue Type="string" Value="[INSTALLFOLDER]$(ShellExtDll)" KeyPath="yes" />
+        <RegistryValue Name="ThreadingModel" Type="string" Value="Apartment" />
+      </RegistryKey>
+      <RegistryValue Root="HKLM" Key="Software\Microsoft\Windows\CurrentVersion\Shell Extensions\Approved" Name="$(ShellExtClsid)" Type="string" Value="KGB Archiver shell extension" />
+    </Component>
+  </Fragment>
+
+  <!-- ===================== Windows 11 modern menu: sparse package + helper scripts (x64 only) ===================== -->
+  <?if $(Arch) = x64?>
+  <Fragment>
+    <DirectoryRef Id="INSTALLFOLDER"><Directory Id="ModernMenuDir" Name="modern-menu" /></DirectoryRef>
+  </Fragment>
+  <Fragment>
+    <ComponentGroup Id="ModernMenuPackage" Directory="ModernMenuDir">
+      <Component Id="cmpMsix"  Guid="{5D0A94D5-33AB-4C79-9A04-7F7D2C9F1B40}"><File Id="filMsix"  Source="!(bindpath.Installer)\bin\KGBArchiver2-modernmenu.msix" /></Component>
+      <Component Id="cmpCer"   Guid="{5D0A94D5-33AB-4C79-9A04-7F7D2C9F1B41}"><File Id="filCer"   Source="!(bindpath.Installer)\bin\KGBArchiver2-dev.cer" /></Component>
+      <Component Id="cmpRegPs" Guid="{5D0A94D5-33AB-4C79-9A04-7F7D2C9F1B42}"><File Id="filRegPs" Source="!(bindpath.Installer)\scripts\Register-ModernMenu.ps1" /></Component>
+      <Component Id="cmpUnrPs" Guid="{5D0A94D5-33AB-4C79-9A04-7F7D2C9F1B43}"><File Id="filUnrPs" Source="!(bindpath.Installer)\scripts\Unregister-ModernMenu.ps1" /></Component>
+    </ComponentGroup>
+  </Fragment>
+  <?endif?>
+</Wix>

@@ -16,3 +16,5 @@ original/
 *.ncb
 .vs/
 out/
+tools/
+installer/bin/
