@@ -23,6 +23,14 @@
 
 #define KGB_BLOCK_API_VERSION 1
 
+// The implementations are compiled either into a DLL (exported) or, with KGB_BLOCK_STATIC, straight into an
+// executable (the self extracting stubs of stage C2).
+#ifdef KGB_BLOCK_STATIC
+#define KGB_BLOCK_EXPORT
+#else
+#define KGB_BLOCK_EXPORT __declspec(dllexport)
+#endif
+
 // return codes of kgbBlockCompress / kgbBlockDecompress
 #define KGB_BLOCK_OK            0
 #define KGB_BLOCK_ERR_PARAM     1   // invalid argument (null pointer, size too big, ...)

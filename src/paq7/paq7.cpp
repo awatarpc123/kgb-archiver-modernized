@@ -2293,7 +2293,6 @@ BOOL APIENTRY DllMain( HMODULE hModule,
 
 //////////////////////////// block interface ////////////////////////////
 
-#ifndef SFX
 #include "../common/kgb_block_api.h"
 
 namespace kgbpaq7 {
@@ -2315,18 +2314,18 @@ const size_t MAXBLOCK=0x7ff00000;
 
 } // namespace kgbpaq7
 
-extern "C" __declspec(dllexport) int __cdecl kgbBlockVersion(void) {
+extern "C" KGB_BLOCK_EXPORT int __cdecl kgbBlockVersion(void) {
   return KGB_BLOCK_API_VERSION;
 }
 
 // Stored fallback: the block is never bigger than inLen+1.
-extern "C" __declspec(dllexport) size_t __cdecl kgbBlockBound(int mode, size_t inLen) {
+extern "C" KGB_BLOCK_EXPORT size_t __cdecl kgbBlockBound(int mode, size_t inLen) {
   (void)mode;
   return inLen+1;
 }
 
 // Bytes of the model of one call (history buffer included), measured by constructing it.
-extern "C" __declspec(dllexport) unsigned long long __cdecl kgbBlockMemory(int mode) {
+extern "C" KGB_BLOCK_EXPORT unsigned long long __cdecl kgbBlockMemory(int mode) {
   using namespace kgbpaq7;
   try {
     const size_t before=g_allocBytes;
@@ -2342,7 +2341,7 @@ extern "C" __declspec(dllexport) unsigned long long __cdecl kgbBlockMemory(int m
   }
 }
 
-extern "C" __declspec(dllexport) int __cdecl kgbBlockCompress(int mode, const void* in, size_t inLen, void* out, size_t outCap, size_t* outLen) {
+extern "C" KGB_BLOCK_EXPORT int __cdecl kgbBlockCompress(int mode, const void* in, size_t inLen, void* out, size_t outCap, size_t* outLen) {
   using namespace kgbpaq7;
   if (!outLen) return KGB_BLOCK_ERR_PARAM;
   *outLen=0;
@@ -2383,7 +2382,7 @@ extern "C" __declspec(dllexport) int __cdecl kgbBlockCompress(int mode, const vo
   }
 }
 
-extern "C" __declspec(dllexport) int __cdecl kgbBlockDecompress(int mode, const void* in, size_t inLen, void* out, size_t outLen) {
+extern "C" KGB_BLOCK_EXPORT int __cdecl kgbBlockDecompress(int mode, const void* in, size_t inLen, void* out, size_t outLen) {
   using namespace kgbpaq7;
   if ((!in && inLen) || (!out && outLen) || outLen>MAXBLOCK) return KGB_BLOCK_ERR_PARAM;
   if (outLen==0) return KGB_BLOCK_OK;
@@ -2410,7 +2409,7 @@ extern "C" __declspec(dllexport) int __cdecl kgbBlockDecompress(int mode, const 
     return KGB_BLOCK_ERR_INTERNAL;
   }
 }
-#endif  // SFX
+
 
 #ifdef _MANAGED
 #pragma managed(pop)

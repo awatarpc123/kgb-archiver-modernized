@@ -44,14 +44,15 @@
 #include <string>
 #include "home.cpp"
 #include "aes/AES.h"
+#include "kgb3.h"
 
 
 //the paqN sources above must not see "using namespace std" (their own hash() would clash with std::hash)
 using namespace std;
 
-#if defined(SFX) && defined(STUBZIP)
+#if defined(SFX) && (defined(STUBZIP) || defined(SFX_8) || defined(SFX_9))
 //the self extracting ZIP stub has no paq compressor compiled in (it never extracts KGB archives), but compress.cpp
-//still refers to the embedded decompressor
+//still refers to the embedded decompressor. The stubs of the algorithms 8 and 9 contain only the block API (format v3).
 static void kgbdecompress(FILE *, char *, unsigned __int64){}
 static void setMode(char){}
 #endif
@@ -67,8 +68,8 @@ static void setMode(char){}
 #define ALGO_PAQ5 5
 #define ALGO_PAQ6 6
 #define ALGO_PAQ7 7
-#define ALGO_PAQ8 8 //reserved
-#define ALGO_PAQ9 9 //reserved
+#define ALGO_PAQ8 8 //PAQ8L, archive format v3 only (paq8.dll)
+#define ALGO_ZSTD 9 //Zstandard, archive format v3 only (kgbzstd.dll)
 
 #define READ_BUFF_SIZE 8192
 #define WRITE_BUFF_SIZE 8192 //should be >= READ_BUFF_SIZE
@@ -158,7 +159,8 @@ inline void kgbEntryFromDisk(const KgbDiskFileEntry &d, _wfinddatai64_t &f){
 
  struct ENCRYPTION{
 	 bool enabled;
-	 unsigned char pass[32];
+	 unsigned char pass[32];	//format v1/v2: the first 32 bytes of the password in the ANSI code page (the original behaviour)
+	 std::wstring passwordW;	//format v3: the whole password, any length, Unicode
 	 unsigned __int64 checksum;
 
 	 ENCRYPTION(){enabled=false;checksum=0;}
@@ -167,6 +169,12 @@ inline void kgbEntryFromDisk(const KgbDiskFileEntry &d, _wfinddatai64_t &f){
 	 void setPassword(wchar_t *p){
 		memset(pass, 0, sizeof(pass));
 		wcstombs((char *)pass, p, sizeof(pass));
+		passwordW = p;
+	 }
+	 void setPasswordW(const std::wstring &p){
+		memset(pass, 0, sizeof(pass));
+		wcstombs((char *)pass, p.c_str(), sizeof(pass));
+		passwordW = p;
 	 }
 	 //~ENCRYPTION(){int s=0;for(int i=0;i<32;i++)s+=pass[i];printf("checksum:%d\n", s);}
  };
@@ -184,9 +192,21 @@ struct compressInfo{
 	__int64 offset;
 	vector <wstring> files2decompress;
 
-	compressInfo(){algorithm = ALGO_PAQ6; algoMode = 3;sfx=0; version=ARCHIVE_VERSION;}
-	compressInfo(wstring arch){ archiveName = arch; algorithm = ALGO_PAQ6; algoMode = 3;sfx=0;}
-	compressInfo(wstring arch, char algo){archiveName = arch; algorithm = algo; algoMode = 3;sfx=0;}
+	//format v3 (KGB3)
+	int threads;		//worker threads, 0 = automatic
+	int blockMiB;		//uncompressed block size in MiB, 0 = default of the algorithm
+	bool compat;		//algorithm 7: write the legacy v2 format (single threaded, readable by the original program)
+	vector <Kgb3Source> sources;		//what to archive (v3): relative names, directories included
+	vector <wstring> skippedPaths;		//items that could not be archived (v3)
+	Kgb3Info v3;						//header, block index and file table of an opened v3 archive
+
+	void init3(){threads = 0; blockMiB = 0; compat = false; offset = 0; version = ARCHIVE_VERSION;}
+	//true when createArchive writes the KGB3 format
+	bool wantV3() const {return algorithm >= ALGO_PAQ8 || (algorithm == ALGO_PAQ7 && !compat);}
+
+	compressInfo(){algorithm = ALGO_PAQ6; algoMode = 3;sfx=0; init3();}
+	compressInfo(wstring arch){ archiveName = arch; algorithm = ALGO_PAQ6; algoMode = 3;sfx=0; init3();}
+	compressInfo(wstring arch, char algo){archiveName = arch; algorithm = algo; algoMode = 3;sfx=0; init3();}
 
 	~compressInfo(){ files.clear(); checksums.clear(); files2decompress.clear(); }
 
@@ -260,7 +280,13 @@ struct _compressStatus{
 	unsigned __int64 done_cur;
 	unsigned __int64 encrypted;
 	time_t startTime;
+	unsigned threads;		//format v3: worker threads in use (0 = not known yet)
+	unsigned blockMiB;		//format v3: block size
+	unsigned skipped;		//format v3: files that could not be read and were left out
 	_compressStatus(){
+		threads = 0;
+		blockMiB = 0;
+		skipped = 0;
 		filename = L"";
 		uncompressed_all = 1;//prevent from dividing by 0
 		uncompressed_cur = 1;
@@ -296,6 +322,12 @@ string getline(FILE* f=stdin) {
     (void) getc(f);
   return result;
 }
+
+#ifdef KGB_HAVE_V3
+inline DWORD createArchive3(compressInfo &ci);
+inline DWORD kgb3Extract(compressInfo &ci, bool testOnly);
+inline int kgb3OpenInfo(const std::wstring &filename, uint64_t base, compressInfo *ci, bool *notV3);
+#endif
 
 #ifndef SFX
 
@@ -403,6 +435,13 @@ DWORD WINAPI createArchive(LPVOID lpParam){
 	compressInfo cmsi = *_cmsi;
 
 	wstring textBuffer; //paths can be longer than MAX_PATH - do not use fixed buffers
+
+	if(cmsi.wantV3()){
+		//new multithreaded format (algorithm 7 without the compatibility option, 8, 9)
+		DWORD r = createArchive3(cmsi);
+		_cmsi->skippedPaths = cmsi.skippedPaths;
+		return r;
+	}
 
 	//MessageBox(0, cmsi.archiveName.c_str(), L"", 0);
 	compressDLL compressFunc;
@@ -744,6 +783,12 @@ int readHeader(wstring filename, compressInfo *cmsi){
 	fread(textBuffer, sizeof(*textBuffer), 4, archive);
 	charBuffer = (char*)textBuffer;
 
+#ifdef KGB_HAVE_V3
+	if(textBuffer[0] == L'K' && textBuffer[1] == L'G' && textBuffer[2] == L'B' && textBuffer[3] == L'3'){
+		fclose(archive);
+		return kgb3OpenInfo(filename, 0, cmsi, NULL);
+	}
+#endif
 	if(textBuffer[0] == L'K' && textBuffer[1] == L'G' && textBuffer[2] == L'B' && textBuffer[3] == (L'0'+ARCHIVE_VERSION)){
 		readHeader(archive, cmsi, 2, &headerOk);
 		fclose(archive);
@@ -756,8 +801,22 @@ int readHeader(wstring filename, compressInfo *cmsi){
 		return NULL;
 	}else if(charBuffer[0] == 0x4D && charBuffer[1] == 0x5A){ //sfx archive
 		_fseeki64(archive, 0, SEEK_SET);
+		int sfxError = KGB_ERROR_BROKEN_ARCHIVE;
 		for(unsigned __int64 i=1;fread(textBuffer, sizeof(*textBuffer), sizeof(textBuffer)/sizeof(*textBuffer), archive) && i <= 16384 /*look for the header only in the first 8MB: the stubs linked with the static CRT are bigger than the 250KB limit of the original*/;i++){
-			
+#ifdef KGB_HAVE_V3
+			if(textBuffer[0] == L'K' && textBuffer[1] == L'G' && textBuffer[2] == L'B' && textBuffer[3] == L'3'){
+				//a stub contains the signature as data now and then: the candidate has to be a valid v3 header
+				int r3 = kgb3OpenInfo(filename, (uint64_t)(_ftelli64(archive) - sizeof(textBuffer)), cmsi, NULL);
+				if(r3 == 0){
+					cmsi->sfx = true;
+					fclose(archive);
+					return 0;
+				}
+				if(r3 != KGB_ERROR_BROKEN_ARCHIVE && r3 != KGB_ERROR_IO)
+					sfxError = r3;
+				continue;
+			}
+#endif
 			if(textBuffer[0] == L'K' && textBuffer[1] == L'G' && textBuffer[2] == L'B' && textBuffer[3] == (L'0'+ARCHIVE_VERSION)){
 				cmsi->sfx = true;
 				
@@ -771,7 +830,7 @@ int readHeader(wstring filename, compressInfo *cmsi){
 				}
 			}
 			fclose(archive);
-			return KGB_ERROR_BROKEN_ARCHIVE;
+			return sfxError;
 	}/*else
 		SetLastError(KGB_ERROR_BROKEN_ARCHIVE);//wprintf(L"Broken archive!");*/
 
@@ -853,6 +912,8 @@ bool overwriteFile(_wfinddatai64_t *file){
 
 #endif //_kgb2compressor
 
+#include "kgb3.cpp"
+
 DWORD WINAPI extractArchive(LPVOID lpParam){
 
 	/*needs at least archive name and password*/
@@ -878,6 +939,10 @@ DWORD WINAPI extractArchive(LPVOID lpParam){
 		if(headerError != 0)
 			return headerError;
 	}
+#ifdef KGB_HAVE_V3
+	if(cmsi.version == 3)
+		return kgb3Extract(cmsi, false);
+#endif
 	compressStatus.init(cmsi);
 
 	FILE *archive = _wfopen(cmsi.archiveName.c_str(), L"rb");
@@ -1002,6 +1067,10 @@ DWORD WINAPI extractArchive(LPVOID lpParam){
 
 	}else if(cmsi.version == 2/*textBuffer[0] == L'K' && textBuffer[1] == L'G' && textBuffer[2] == L'B' && textBuffer[3] == (L'0'+ARCHIVE_VERSION)*/){
 		//new format
+#if defined(SFX_8) || defined(SFX_9)
+		fclose(archive); //these stubs only contain the block API of format v3
+		return KGB_ERROR_BROKEN_ARCHIVE;
+#endif
 		size_t tmpSize;
 		HANDLE hTimestamp;
 		FILETIME accTime;
@@ -1258,6 +1327,10 @@ DWORD WINAPI testArchive(LPVOID lpParam){
 		if(headerError != 0)
 			return headerError;
 	}
+#ifdef KGB_HAVE_V3
+	if(cmsi.version == 3)
+		return kgb3Extract(cmsi, true);
+#endif
 	compressStatus.init(cmsi);
 
 	FILE *archive = _wfopen(cmsi.archiveName.c_str(), L"rb");

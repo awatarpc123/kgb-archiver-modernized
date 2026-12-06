@@ -28,23 +28,23 @@ static int levelFor(int mode) {
   return kLevels[mode];
 }
 
-extern "C" __declspec(dllexport) int __cdecl kgbBlockVersion(void) {
+extern "C" KGB_BLOCK_EXPORT int __cdecl kgbBlockVersion(void) {
   return KGB_BLOCK_API_VERSION;
 }
 
-extern "C" __declspec(dllexport) size_t __cdecl kgbBlockBound(int mode, size_t inLen) {
+extern "C" KGB_BLOCK_EXPORT size_t __cdecl kgbBlockBound(int mode, size_t inLen) {
   (void)mode;
   return ZSTD_compressBound(inLen);
 }
 
 // Compression context of one call, for blocks up to 64 MB (smaller blocks need less).
-extern "C" __declspec(dllexport) unsigned long long __cdecl kgbBlockMemory(int mode) {
+extern "C" KGB_BLOCK_EXPORT unsigned long long __cdecl kgbBlockMemory(int mode) {
   ZSTD_compressionParameters cp = ZSTD_getCParams(levelFor(mode), kMemoryBlockAssumption, 0);
   size_t s = ZSTD_estimateCCtxSize_usingCParams(cp);
   return ZSTD_isError(s) ? 0ull : (unsigned long long)s;
 }
 
-extern "C" __declspec(dllexport) int __cdecl kgbBlockCompress(int mode, const void* in, size_t inLen, void* out, size_t outCap, size_t* outLen) {
+extern "C" KGB_BLOCK_EXPORT int __cdecl kgbBlockCompress(int mode, const void* in, size_t inLen, void* out, size_t outCap, size_t* outLen) {
   if (!outLen) return KGB_BLOCK_ERR_PARAM;
   *outLen = 0;
   if ((!in && inLen) || (!out && outCap)) return KGB_BLOCK_ERR_PARAM;
@@ -70,7 +70,7 @@ extern "C" __declspec(dllexport) int __cdecl kgbBlockCompress(int mode, const vo
   return rc;
 }
 
-extern "C" __declspec(dllexport) int __cdecl kgbBlockDecompress(int mode, const void* in, size_t inLen, void* out, size_t outLen) {
+extern "C" KGB_BLOCK_EXPORT int __cdecl kgbBlockDecompress(int mode, const void* in, size_t inLen, void* out, size_t outLen) {
   (void)mode;
   if ((!in && inLen) || (!out && outLen)) return KGB_BLOCK_ERR_PARAM;
   static const char dummy = 0;
