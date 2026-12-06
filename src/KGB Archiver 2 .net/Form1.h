@@ -48,7 +48,7 @@ namespace KGBArchiver2net {
 		if(overwriteMode == OVERWRITE_ALL || overwriteMode == OVERWRITE_NEVER)
 			return overwriteMode;
 		
-		Windows::Forms::DialogResult tmp;
+		System::Windows::Forms::DialogResult tmp;
 		overwrite ^fOverwrite = gcnew overwrite();
 		IO::FileInfo ^fiOld = gcnew IO::FileInfo(oldFile);
 		IO::FileInfo ^fiNew = gcnew IO::FileInfo(newFile);
@@ -103,7 +103,7 @@ namespace KGBArchiver2net {
 	private: System::Windows::Forms::Timer^  clipboardWatcher;
 
 	public: 
-		array<String^>^args;
+		cli::array<String^>^args;
 		Form1(void)
 		{
 			//language settings
@@ -1262,7 +1262,7 @@ private: System::Void mSkinProLight_Click(System::Object^  sender, System::Event
 			 settings::skin = 1;
 		 }
 private: System::Void lFiles_ItemActivate(System::Object^  sender, System::EventArgs^  e) {
-			 long hFile;
+			 intptr_t hFile;
 			 struct _wfinddatai64_t c_file;
 			 wstring arch_name;
 
@@ -1279,6 +1279,7 @@ private: System::Void lFiles_ItemActivate(System::Object^  sender, System::Event
 			 }else{
 				Diagnostics::ProcessStartInfo ^psi = gcnew Diagnostics::ProcessStartInfo;
 				psi->FileName = gcnew String(curDir.c_str()) /*+ L"\\"*/ +  lFiles->SelectedItems[0]->Text;
+				psi->UseShellExecute = true; // .NET Core: shell-opening a document needs this
 				Diagnostics::Process::Start(psi);
 			 }
 		 }
@@ -1310,7 +1311,7 @@ private: System::Void bUp_Click(System::Object^  sender, System::EventArgs^  e) 
 			 bGo_Click(NULL, EventArgs::Empty);
 		 }
 private: System::Void mOpen_Click(System::Object^  sender, System::EventArgs^  e) {
-			 if(dOpen->ShowDialog() == Windows::Forms::DialogResult::OK){
+			 if(dOpen->ShowDialog() == System::Windows::Forms::DialogResult::OK){
 				cAddress->Text = dOpen->FileName;
 				bGo_Click(NULL, EventArgs::Empty);
 			 }
@@ -1362,7 +1363,7 @@ private: System::Void mSelectColumns_Click(System::Object^  sender, System::Even
 			 cs->cLastaccessed->Checked = (lFiles->Columns[5]->Width > 0);
 			 cs->cAttributes->Checked = (lFiles->Columns[6]->Width > 0);
 
-			 if(cs->ShowDialog() == Windows::Forms::DialogResult::OK){
+			 if(cs->ShowDialog() == System::Windows::Forms::DialogResult::OK){
 				 settings::columns::cFilename = cs->cFilename->Checked;
 				 settings::columns::cSize = cs->cSize->Checked;
 				 settings::columns::cType = cs->cType->Checked;
@@ -1384,7 +1385,7 @@ private: System::Void mNew_Click(System::Object^  sender, System::EventArgs^  e)
 				 return;
 			 }
 
-			 long hFile;
+			 intptr_t hFile;
 			 struct _wfinddatai64_t c_file;
 
 			 newArchive ^nArch = gcnew newArchive;
@@ -1408,7 +1409,7 @@ private: System::Void mNew_Click(System::Object^  sender, System::EventArgs^  e)
 			
 			 nArch->curDir = gcnew String(curDir.c_str());
 
-			 if(nArch->ShowDialog() == Windows::Forms::DialogResult::Cancel){
+			 if(nArch->ShowDialog() == System::Windows::Forms::DialogResult::Cancel){
 				 delete nArch->curDir;
 				 delete nArch;
 				 return;
@@ -1473,12 +1474,12 @@ private: System::Void mDelete_Click(System::Object^  sender, System::EventArgs^ 
 				 //MessageBox::Show(L"Please select file(s) to delete!", L"KGB Archiver 2");
 				 return;
 			 }
-			 if(MessageBox::Show(getString("ConfirmDel"), L"KGB Archiver 2", MessageBoxButtons::YesNo) == Windows::Forms::DialogResult::Yes){
+			 if(MessageBox::Show(getString("ConfirmDel"), L"KGB Archiver 2", MessageBoxButtons::YesNo) == System::Windows::Forms::DialogResult::Yes){
 				 //SetCurrentDirectory(curDir.c_str());//make sure if subdirectory is not used by KGB
 				 fsWatcher->EnableRaisingEvents = false;
 				 //fsWatcher->Path = gcnew String(L"c:\\");
 				 //IO::Directory::SetCurrentDirectory(gcnew String(L"c:\\"));
-				 long hFile;
+				 intptr_t hFile;
 				 struct _wfinddatai64_t c_file;
 
 				 for(int i=0;i<lFiles->SelectedItems->Count;i++){
@@ -1642,7 +1643,7 @@ private: System::Void mOptions_Click(System::Object^  sender, System::EventArgs^
 			 fOptions->cCompressTo->Checked = settings::explorerExtension::Compress;
 			 fOptions->cExtractTo->Checked = settings::explorerExtension::Decompress;
 
-			 if(fOptions->ShowDialog() == Windows::Forms::DialogResult::OK){
+			 if(fOptions->ShowDialog() == System::Windows::Forms::DialogResult::OK){
 				 if(settings::general::language != dynamic_cast<CultureInfo^>(languages[fOptions->cLang->SelectedIndex])->LCID)
 					 restartRequied = true;
 				 settings::general::language = dynamic_cast<CultureInfo^>(languages[fOptions->cLang->SelectedIndex])->LCID;
@@ -1697,7 +1698,7 @@ private: System::Void mWipe_Click(System::Object^  sender, System::EventArgs^  e
 				 //MessageBox::Show(L"Please select file(s) to wipe!", L"KGB Archiver 2");
 				 return;
 			 }
-			 if(MessageBox::Show(getString("ConfirmWipe"), L"KGB Archiver 2", MessageBoxButtons::YesNo) == Windows::Forms::DialogResult::No)
+			 if(MessageBox::Show(getString("ConfirmWipe"), L"KGB Archiver 2", MessageBoxButtons::YesNo) == System::Windows::Forms::DialogResult::No)
 				 return;
 			 
 			 pStatus->Visible = true;
@@ -1938,9 +1939,9 @@ private: System::Void mExtract_Click(System::Object^  sender, System::EventArgs^
 					fExtract->lFiles->Items[i]->Checked = true;
 				}
 
-				fExtract->format::type = 'k';
-				fExtract->format::algorithm = cmsi.algorithm;
-				fExtract->format::level = cmsi.algoMode;
+				Extract::format::type = 'k';
+				Extract::format::algorithm = cmsi.algorithm;
+				Extract::format::level = cmsi.algoMode;
 	
 			}else if(isZIPArchive(curDir, arch_name)){//make sure if it's a archive
 				fExtract = gcnew Extract();
@@ -1968,12 +1969,12 @@ private: System::Void mExtract_Click(System::Object^  sender, System::EventArgs^
 				
 				zip.Close();
 
-				fExtract->format::type = 'z';
+				Extract::format::type = 'z';
 	
 			}else
 				return;
 			
-			if(fExtract->ShowDialog() != Windows::Forms::DialogResult::OK){
+			if(fExtract->ShowDialog() != System::Windows::Forms::DialogResult::OK){
 				delete fExtract;
 				return;
 			}
@@ -2005,7 +2006,7 @@ private: System::Void mExtract_Click(System::Object^  sender, System::EventArgs^
 			StreamWriter ^strWriter = gcnew StreamWriter(tmpFile);
 			psi->Arguments += L" -t\"" + tmpStr + L"\"";
 			for(int i=0;i<fExtract->lFiles->CheckedItems->Count;++i){
-				//Windows::Forms::MessageBox::Show(fExtract->lFiles->CheckedItems[i]->Text);
+				//System::Windows::Forms::MessageBox::Show(fExtract->lFiles->CheckedItems[i]->Text);
 				strWriter->WriteLine(fExtract->lFiles->CheckedItems[i]->Text);
 			}
 			strWriter->Flush();
@@ -2283,11 +2284,11 @@ private: System::Void mProperties_Click(System::Object^  sender, System::EventAr
 					 wstring filename = curDir.substr(arch_name.length()+1) + (wchar_t*)Runtime::InteropServices::Marshal::StringToHGlobalUni(lFiles->SelectedItems[0]->Text).ToPointer();
 					 int i = 0;
 					 for(i=0;i<cmsi.files.size();i++){
-						 //Windows::Forms::MessageBox::Show(gcnew String(cmsi.files[i].name) + L"\n" + gcnew String(filename.c_str()));
+						 //System::Windows::Forms::MessageBox::Show(gcnew String(cmsi.files[i].name) + L"\n" + gcnew String(filename.c_str()));
 						 if(filename == (wstring)cmsi.files[i].name)
 							break;
 					 }
-					 //Windows::Forms::MessageBox::Show(gcnew String(cmsi.files[i].name) + L"\n" + gcnew String(filename.c_str()));
+					 //System::Windows::Forms::MessageBox::Show(gcnew String(cmsi.files[i].name) + L"\n" + gcnew String(filename.c_str()));
 						 
 					 if(i < cmsi.files.size()){ //file
 						 fProperties->gDates->Enabled = true;
@@ -2312,7 +2313,7 @@ private: System::Void mProperties_Click(System::Object^  sender, System::EventAr
 				 for(idx = 0;idx<zip.GetCount(true);++idx){
 					 zip.GetFileInfo(zh, idx);
 					 contains = false;
-					 //Windows::Forms::MessageBox::Show(gcnew String(zh.GetFileName().c_str()));
+					 //System::Windows::Forms::MessageBox::Show(gcnew String(zh.GetFileName().c_str()));
 					 for(int i=0;i<lFiles->SelectedItems->Count;++i){
 						 if(zh.GetFileName() == (wstring)(curDir.substr(arch_name.length()+1) + (wchar_t*)Runtime::InteropServices::Marshal::StringToHGlobalUni(lFiles->SelectedItems[i]->Text).ToPointer())){
 							 contains = true;
@@ -2481,7 +2482,7 @@ private: System::Void mProperties_Click(System::Object^  sender, System::EventAr
 			 }
 			 
 			 fProperties->Text = getString("Properties") + fProperties->tFilename->Text;
-			 if(fProperties->ShowDialog() == Windows::Forms::DialogResult::OK){
+			 if(fProperties->ShowDialog() == System::Windows::Forms::DialogResult::OK){
 				 if(isArch){
 					 //TODO: HEADER OVERWRITE
 				 }else{
@@ -2538,7 +2539,7 @@ private: System::Void mTest_Click(System::Object^  sender, System::EventArgs^  e
 				 if(cmsi.encryption.enabled){
 					 passwd ^pass = gcnew passwd();
 					 
-					 if(pass->ShowDialog() == Windows::Forms::DialogResult::OK){
+					 if(pass->ShowDialog() == System::Windows::Forms::DialogResult::OK){
 						 psi->Arguments += L" -p\"" + pass->tPasswd->Text + L"\"";
 
 						 delete pass;
@@ -2556,7 +2557,7 @@ private: System::Void mTest_Click(System::Object^  sender, System::EventArgs^  e
 				 if(zip[0]->IsEncrypted()){
 					 passwd ^pass = gcnew passwd();
 					 
-					 if(pass->ShowDialog() == Windows::Forms::DialogResult::OK){
+					 if(pass->ShowDialog() == System::Windows::Forms::DialogResult::OK){
 						 psi->Arguments += L" -p\"" + pass->tPasswd->Text + L"\"";
 
 						 delete pass;
@@ -2575,7 +2576,7 @@ private: System::Void mTest_Click(System::Object^  sender, System::EventArgs^  e
 			 delete psi;
 		 }
 private: System::Void homepageToolStripMenuItem_Click(System::Object^  sender, System::EventArgs^  e) {
-			 Diagnostics::Process::Start(L"http://kgbarchiver.sourceforge.net/");
+			 { Diagnostics::ProcessStartInfo ^u = gcnew Diagnostics::ProcessStartInfo(L"http://kgbarchiver.sourceforge.net/"); u->UseShellExecute = true; Diagnostics::Process::Start(u); }
 		 }
 private: System::Void mPaste_Click(System::Object^  sender, System::EventArgs^  e) {
 			 pStatus->Value = 0;
@@ -2586,14 +2587,14 @@ private: System::Void mPaste_Click(System::Object^  sender, System::EventArgs^  
 			 pStatus->Maximum = str->Count+1;
 
 			 if(Clipboard::GetDataObject()->GetDataPresent("Preferred DropEffect")){
-				 //array<unsigned char> ^dde = /*static_cast<array<unsigned char>^>*/(array<unsigned char>^)(Clipboard::GetDataObject()->GetData("Preferred DropEffect", false));
+				 //cli::array<unsigned char> ^dde = /*static_cast<cli::array<unsigned char>^>*/(cli::array<unsigned char>^)(Clipboard::GetDataObject()->GetData("Preferred DropEffect", false));
 				 DragDropEffects value;
 				 try{
 					MemoryStream ^mem = (MemoryStream^)(Clipboard::GetDataObject()->GetData("Preferred DropEffect",true));
 					value = (DragDropEffects)mem->ReadByte();
 				 }catch(Exception^){
 					 try{
-						 array<unsigned char> ^dde = (array<unsigned char>^)(Clipboard::GetDataObject()->GetData("Preferred DropEffect", true));
+						 cli::array<unsigned char> ^dde = (cli::array<unsigned char>^)(Clipboard::GetDataObject()->GetData("Preferred DropEffect", true));
 						 value = (DragDropEffects)dde[0];
 						 delete dde;
 					 }catch(Exception^){
@@ -2664,13 +2665,13 @@ private: System::Void mCopy_Click(System::Object^  sender, System::EventArgs^  e
 			 if(lFiles->SelectedItems->Count == 0)
 				return;
 
-			 array<String^>^lst = gcnew array<String^>(lFiles->SelectedItems->Count);
+			 cli::array<String^>^lst = gcnew cli::array<String^>(lFiles->SelectedItems->Count);
 			 for(int i=0;i<lFiles->SelectedItems->Count;i++)
 				lst[i] = gcnew String(curDir.c_str())+lFiles->SelectedItems[i]->Text;
 				
-			 Windows::Forms::IDataObject^ data = gcnew DataObject(DataFormats::FileDrop, lst);
-			 data->SetData("Preferred DropEffect", gcnew MemoryStream(gcnew array<unsigned char>{5/*(unsigned char)DragDropEffects::Copy*/,0,0,0}));
-			 /*MemoryStream ^mem = gcnew MemoryStream(gcnew array<unsigned char>{5,0,0,0});
+			 System::Windows::Forms::IDataObject^ data = gcnew DataObject(DataFormats::FileDrop, lst);
+			 data->SetData("Preferred DropEffect", gcnew MemoryStream(gcnew cli::array<unsigned char>{5/*(unsigned char)DragDropEffects::Copy*/,0,0,0}));
+			 /*MemoryStream ^mem = gcnew MemoryStream(gcnew cli::array<unsigned char>{5,0,0,0});
 			 data->SetData("Preferred DropEffect", mem);*/
 
 			 Clipboard::SetDataObject(data);
@@ -2683,13 +2684,13 @@ private: System::Void mCut_Click(System::Object^  sender, System::EventArgs^  e)
 			 if(lFiles->SelectedItems->Count == 0)
 				return;
 
-			 array<String^>^lst = gcnew array<String^>(lFiles->SelectedItems->Count);
+			 cli::array<String^>^lst = gcnew cli::array<String^>(lFiles->SelectedItems->Count);
 			 for(int i=0;i<lFiles->SelectedItems->Count;i++)
 				lst[i] = gcnew String(curDir.c_str())+lFiles->SelectedItems[i]->Text;
 				
-			 Windows::Forms::IDataObject^ data = gcnew DataObject(DataFormats::FileDrop, lst);
-			 data->SetData("Preferred DropEffect", gcnew MemoryStream(gcnew array<unsigned char>{2/*(unsigned char)DragDropEffects::Move*/,0,0,0}));
-			 /*MemoryStream ^mem = gcnew MemoryStream(gcnew array<unsigned char>{2,0,0,0});
+			 System::Windows::Forms::IDataObject^ data = gcnew DataObject(DataFormats::FileDrop, lst);
+			 data->SetData("Preferred DropEffect", gcnew MemoryStream(gcnew cli::array<unsigned char>{2/*(unsigned char)DragDropEffects::Move*/,0,0,0}));
+			 /*MemoryStream ^mem = gcnew MemoryStream(gcnew cli::array<unsigned char>{2,0,0,0});
 			 data->SetData("Preferred DropEffect", mem);*/
 
 			 Clipboard::SetDataObject(data);

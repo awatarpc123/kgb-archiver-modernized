@@ -1,0 +1,272 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|Win32"><Configuration>Debug</Configuration><Platform>Win32</Platform></ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|x64"><Configuration>Debug</Configuration><Platform>x64</Platform></ProjectConfiguration>
+    <ProjectConfiguration Include="Release|Win32"><Configuration>Release</Configuration><Platform>Win32</Platform></ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64"><Configuration>Release</Configuration><Platform>x64</Platform></ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>18.0</VCProjectVersion>
+    <ProjectGuid>{2A4B0FEA-5BC8-46C6-9859-39DBCD947740}</ProjectGuid>
+    <RootNamespace>KGBArchiver2net</RootNamespace>
+    <Keyword>ManagedCProj</Keyword>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+    <!-- C++/CLI on .NET (Core): the WinForms application runs on .NET 10 -->
+    <EnableManagedPackageReferenceSupport>true</EnableManagedPackageReferenceSupport>
+    <TargetFramework>net10.0-windows7.0</TargetFramework>
+    <UseAppHost>false</UseAppHost>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <PlatformToolset>v145</PlatformToolset>
+    <CLRSupport>NetCore</CLRSupport>
+    <CharacterSet>Unicode</CharacterSet>
+    <UseDebugLibraries Condition="'$(Configuration)' == 'Debug'">true</UseDebugLibraries>
+    <UseDebugLibraries Condition="'$(Configuration)' != 'Debug'">false</UseDebugLibraries>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <Import Project="$(MSBuildThisFileDirectory)..\kgb.cpp.props" />
+  <PropertyGroup>
+    <!-- the managed program is built as KGB Archiver 2 .net.dll and started through an "apphost" (KGB Archiver 2 .net.exe) that is created after linking -->
+    <TargetName>KGB Archiver 2 .net</TargetName>
+    <TargetExt>.dll</TargetExt>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <PreprocessorDefinitions>Z_PREFIX;_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <BasicRuntimeChecks>Default</BasicRuntimeChecks>
+      <ExceptionHandling Condition="'$(Configuration)' == 'Debug'">Async</ExceptionHandling>
+      <MinimalRebuild>false</MinimalRebuild>
+    </ClCompile>
+    <Link>
+      <!-- Console on purpose: the image is a managed .dll that is started by the apphost. The apphost itself is a GUI (windows) executable. -->
+      <SubSystem>Console</SubSystem>
+      <AdditionalDependencies>shell32.lib;user32.lib;advapi32.lib;ole32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.WindowsDesktop.App.WindowsForms" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="KGB Archiver 2 .net.cpp" />
+    <ClCompile Include="AssemblyInfo.cpp" />
+    <ClCompile Include="..\language.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="About.h" />
+    <ClInclude Include="ColumnSelect.h" />
+    <ClInclude Include="Extract.h" />
+    <ClInclude Include="file_management.h" />
+    <ClInclude Include="Form1.h" />
+    <ClInclude Include="information.h" />
+    <ClInclude Include="newArchive.h" />
+    <ClInclude Include="Options.h" />
+    <ClInclude Include="overwrite.h" />
+    <ClInclude Include="passwd.h" />
+    <ClInclude Include="properties.h" />
+    <ClInclude Include="resource.h" />
+    <ClInclude Include="stdafx.h" />
+    <ClInclude Include="file_management.cpp" />
+    <ClInclude Include="settings.cpp" />
+    <ClInclude Include="string.cpp" />
+    <ClInclude Include="units.cpp" />
+    <ClInclude Include="update.cpp" />
+    <ClInclude Include="..\language.h" />
+    <ClInclude Include="..\compress.cpp" />
+    <ClInclude Include="..\home.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="app.rc" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="About.ar-EG.resx">
+      <DependentUpon>About.h</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="About.pl-PL.resx">
+      <DependentUpon>About.h</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="About.pt-PT.resx">
+      <DependentUpon>About.h</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="About.resx">
+      <DependentUpon>About.h</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="About.sr-SP-Latn.resx">
+      <DependentUpon>About.h</DependentUpon>
+      <Culture>sr-SP-Latn</Culture>
+      <WithCulture>true</WithCulture>
+    </EmbeddedResource>
+    <EmbeddedResource Include="ColumnSelect.ar-EG.resx">
+      <DependentUpon>ColumnSelect.h</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="ColumnSelect.pl-PL.resx">
+      <DependentUpon>ColumnSelect.h</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="ColumnSelect.pt-PT.resx">
+      <DependentUpon>ColumnSelect.h</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="ColumnSelect.resx">
+      <DependentUpon>ColumnSelect.h</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="ColumnSelect.sr-SP-Latn.resx">
+      <DependentUpon>ColumnSelect.h</DependentUpon>
+      <Culture>sr-SP-Latn</Culture>
+      <WithCulture>true</WithCulture>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Extract.ar-EG.resx">
+      <DependentUpon>Extract.h</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Extract.pl-PL.resx">
+      <DependentUpon>Extract.h</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Extract.pt-PT.resx">
+      <DependentUpon>Extract.h</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Extract.resx">
+      <DependentUpon>Extract.h</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Extract.sr-SP-Latn.resx">
+      <DependentUpon>Extract.h</DependentUpon>
+      <Culture>sr-SP-Latn</Culture>
+      <WithCulture>true</WithCulture>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Form1.ar-EG.resx">
+      <DependentUpon>Form1.h</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Form1.pl-PL.resx">
+      <DependentUpon>Form1.h</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Form1.pt-PT.resx">
+      <DependentUpon>Form1.h</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Form1.resx">
+      <DependentUpon>Form1.h</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Form1.sr-SP-Latn.resx">
+      <DependentUpon>Form1.h</DependentUpon>
+      <Culture>sr-SP-Latn</Culture>
+      <WithCulture>true</WithCulture>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Options.ar-EG.resx">
+      <DependentUpon>Options.h</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Options.pl-PL.resx">
+      <DependentUpon>Options.h</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Options.pt-PT.resx">
+      <DependentUpon>Options.h</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Options.resx">
+      <DependentUpon>Options.h</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Options.sr-SP-Latn.resx">
+      <DependentUpon>Options.h</DependentUpon>
+      <Culture>sr-SP-Latn</Culture>
+      <WithCulture>true</WithCulture>
+    </EmbeddedResource>
+    <EmbeddedResource Include="information.resx">
+      <DependentUpon>information.h</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="newArchive.ar-EG.resx">
+      <DependentUpon>newArchive.h</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="newArchive.pl-PL.resx">
+      <DependentUpon>newArchive.h</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="newArchive.pt-PT.resx">
+      <DependentUpon>newArchive.h</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="newArchive.resx">
+      <DependentUpon>newArchive.h</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="newArchive.sr-SP-Latn.resx">
+      <DependentUpon>newArchive.h</DependentUpon>
+      <Culture>sr-SP-Latn</Culture>
+      <WithCulture>true</WithCulture>
+    </EmbeddedResource>
+    <EmbeddedResource Include="overwrite.ar-EG.resx">
+      <DependentUpon>overwrite.h</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="overwrite.pl-PL.resx">
+      <DependentUpon>overwrite.h</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="overwrite.pt-PT.resx">
+      <DependentUpon>overwrite.h</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="overwrite.resx">
+      <DependentUpon>overwrite.h</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="overwrite.sr-SP-Latn.resx">
+      <DependentUpon>overwrite.h</DependentUpon>
+      <Culture>sr-SP-Latn</Culture>
+      <WithCulture>true</WithCulture>
+    </EmbeddedResource>
+    <EmbeddedResource Include="passwd.ar-EG.resx">
+      <DependentUpon>passwd.h</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="passwd.pl-PL.resx">
+      <DependentUpon>passwd.h</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="passwd.pt-PT.resx">
+      <DependentUpon>passwd.h</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="passwd.resx">
+      <DependentUpon>passwd.h</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="passwd.sr-SP-Latn.resx">
+      <DependentUpon>passwd.h</DependentUpon>
+      <Culture>sr-SP-Latn</Culture>
+      <WithCulture>true</WithCulture>
+    </EmbeddedResource>
+    <EmbeddedResource Include="properties.ar-EG.resx">
+      <DependentUpon>properties.h</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="properties.pl-PL.resx">
+      <DependentUpon>properties.h</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="properties.pt-PT.resx">
+      <DependentUpon>properties.h</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="properties.resx">
+      <DependentUpon>properties.h</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="properties.sr-SP-Latn.resx">
+      <DependentUpon>properties.h</DependentUpon>
+      <Culture>sr-SP-Latn</Culture>
+      <WithCulture>true</WithCulture>
+    </EmbeddedResource>
+    <EmbeddedResource Include="strings.ar-EG.resx" />
+    <EmbeddedResource Include="strings.pl-PL.resx" />
+    <EmbeddedResource Include="strings.pt-PT.resx" />
+    <EmbeddedResource Include="strings.resx" />
+    <EmbeddedResource Include="strings.sr-SP-Latn.resx">
+      <Culture>sr-SP-Latn</Culture>
+      <WithCulture>true</WithCulture>
+    </EmbeddedResource>
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\aes\aes.vcxproj">
+      <Project>{5B40C5C1-9837-46F7-BD30-E72479894CE8}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\ziparchive\ZipArchive\ZipArchive.vcxproj">
+      <Project>{A51CF340-B0EA-4C9B-A2FA-4D7487692EF5}</Project>
+    </ProjectReference>
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+
+  <!-- Creates the native launcher (apphost) KGB Archiver 2 .net.exe next to KGB Archiver 2 .net.dll, using the apphost pack of the
+       current platform (win-x86 / win-x64). The .NET SDK does not do this for C++/CLI projects. -->
+  <Target Name="KgbCreateAppHost" AfterTargets="Link">
+    <PropertyGroup>
+      <KgbAppHostRid Condition="'$(Platform)' == 'x64'">win-x64</KgbAppHostRid>
+      <KgbAppHostRid Condition="'$(Platform)' != 'x64'">win-x86</KgbAppHostRid>
+    </PropertyGroup>
+    <CreateAppHost AppHostSourcePath="$(NetCoreTargetingPackRoot)\Microsoft.NETCore.App.Host.$(KgbAppHostRid)\$(BundledNETCoreAppPackageVersion)\runtimes\$(KgbAppHostRid)\native\apphost.exe"
+                   AppHostDestinationPath="$(OutDir)$(TargetName).exe"
+                   AppBinaryName="$(TargetName).dll"
+                   IntermediateAssembly="$(OutDir)$(TargetName).dll"
+                   WindowsGraphicalUserInterface="true" />
+  </Target>
+</Project>

@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|Win32"><Configuration>Debug</Configuration><Platform>Win32</Platform></ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|x64"><Configuration>Debug</Configuration><Platform>x64</Platform></ProjectConfiguration>
+    <ProjectConfiguration Include="Release|Win32"><Configuration>Release</Configuration><Platform>Win32</Platform></ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64"><Configuration>Release</Configuration><Platform>x64</Platform></ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>18.0</VCProjectVersion>
+    <ProjectGuid>{A51CF340-B0EA-4C9B-A2FA-4D7487692EF5}</ProjectGuid>
+    <RootNamespace>ZipArchive</RootNamespace>
+    <Keyword>Win32Proj</Keyword>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>StaticLibrary</ConfigurationType>
+    <PlatformToolset>v145</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+    <UseDebugLibraries Condition="'$(Configuration)' == 'Debug'">true</UseDebugLibraries>
+    <UseDebugLibraries Condition="'$(Configuration)' != 'Debug'">false</UseDebugLibraries>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <Import Project="$(MSBuildThisFileDirectory)..\..\kgb.cpp.props" />
+  <!-- STL flavour of the ZipArchive library (ZIP_ARCHIVE_MFC is not defined, MFC is not needed), UNICODE strings.
+       Built with the dynamic CRT (default) and with the static CRT (StaticCrt=true, used by stubzip). -->
+  <PropertyGroup>
+    <TargetName>ZipArchive$(KgbVariant)</TargetName>
+    <OutDir>$(KgbObjRoot)lib\</OutDir>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <PreprocessorDefinitions>_LIB;NO_DUMMY_DECL;_CRT_RAND_S;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>$(MSBuildThisFileDirectory);$(MSBuildThisFileDirectory)zlib;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="Aes.cpp" />
+    <ClCompile Include="BytesWriter.cpp" />
+    <ClCompile Include="Hmac.cpp" />
+    <ClCompile Include="RandomPool.cpp" />
+    <ClCompile Include="Sha1.cpp" />
+    <ClCompile Include="ZipAesCryptograph.cpp" />
+    <ClCompile Include="ZipArchive.cpp" />
+    <ClCompile Include="ZipAutoBuffer.cpp" />
+    <ClCompile Include="ZipCentralDir.cpp" />
+    <ClCompile Include="ZipCompatibility.cpp" />
+    <ClCompile Include="ZipCrc32Cryptograph.cpp" />
+    <ClCompile Include="ZipCryptograph.cpp" />
+    <ClCompile Include="ZipException.cpp" />
+    <ClCompile Include="ZipExtraData.cpp" />
+    <ClCompile Include="ZipExtraField.cpp" />
+    <ClCompile Include="ZipFileHeader.cpp" />
+    <ClCompile Include="ZipFile_mfc.cpp" />
+    <ClCompile Include="ZipFile_stl.cpp" />
+    <ClCompile Include="ZipMemFile.cpp" />
+    <ClCompile Include="ZipPathComponent_lnx.cpp" />
+    <ClCompile Include="ZipPathComponent_win.cpp" />
+    <ClCompile Include="ZipPlatformComm.cpp" />
+    <ClCompile Include="ZipPlatform_lnx.cpp" />
+    <ClCompile Include="ZipPlatform_win.cpp" />
+    <ClCompile Include="ZipStorage.cpp" />
+    <ClCompile Include="ZipString.cpp" />
+    <ClCompile Include="zlib\adler32.c" />
+    <ClCompile Include="zlib\compress.c" />
+    <ClCompile Include="zlib\crc32.c" />
+    <ClCompile Include="zlib\deflate.c" />
+    <ClCompile Include="zlib\infback.c" />
+    <ClCompile Include="zlib\inffast.c" />
+    <ClCompile Include="zlib\inflate.c" />
+    <ClCompile Include="zlib\inftrees.c" />
+    <ClCompile Include="zlib\trees.c" />
+    <ClCompile Include="zlib\uncompr.c" />
+    <ClCompile Include="zlib\zutil.c" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="Aes.h" />
+    <ClInclude Include="BytesWriter.h" />
+    <ClInclude Include="Hmac.h" />
+    <ClInclude Include="RandomPool.h" />
+    <ClInclude Include="Sha1.h" />
+    <ClInclude Include="ZipAbstractFile.h" />
+    <ClInclude Include="ZipAesCryptograph.h" />
+    <ClInclude Include="ZipArchive.h" />
+    <ClInclude Include="ZipAutoBuffer.h" />
+    <ClInclude Include="ZipBaseException.h" />
+    <ClInclude Include="ZipCentralDir.h" />
+    <ClInclude Include="ZipCollections.h" />
+    <ClInclude Include="ZipCollections_mfc.h" />
+    <ClInclude Include="ZipCollections_stl.h" />
+    <ClInclude Include="ZipCompatibility.h" />
+    <ClInclude Include="ZipCrc32Cryptograph.h" />
+    <ClInclude Include="ZipCryptograph.h" />
+    <ClInclude Include="ZipException.h" />
+    <ClInclude Include="ZipExport.h" />
+    <ClInclude Include="ZipExtraData.h" />
+    <ClInclude Include="ZipExtraField.h" />
+    <ClInclude Include="ZipFile.h" />
+    <ClInclude Include="ZipFileHeader.h" />
+    <ClInclude Include="ZipFileMapping.h" />
+    <ClInclude Include="ZipFileMapping_lnx.h" />
+    <ClInclude Include="ZipFileMapping_win.h" />
+    <ClInclude Include="ZipFile_mfc.h" />
+    <ClInclude Include="ZipFile_stl.h" />
+    <ClInclude Include="ZipMemFile.h" />
+    <ClInclude Include="ZipPathComponent.h" />
+    <ClInclude Include="ZipPlatform.h" />
+    <ClInclude Include="ZipStorage.h" />
+    <ClInclude Include="ZipString.h" />
+    <ClInclude Include="ZipStringStoreSettings.h" />
+    <ClInclude Include="ZipString_mfc.h" />
+    <ClInclude Include="ZipString_stl.h" />
+    <ClInclude Include="_features.h" />
+    <ClInclude Include="_platform.h" />
+    <ClInclude Include="resource.h" />
+    <ClInclude Include="std_mfc.h" />
+    <ClInclude Include="std_stl.h" />
+    <ClInclude Include="stdafx.h" />
+    <ClInclude Include="zlib\crc32.h" />
+    <ClInclude Include="zlib\deflate.h" />
+    <ClInclude Include="zlib\inffast.h" />
+    <ClInclude Include="zlib\inffixed.h" />
+    <ClInclude Include="zlib\inflate.h" />
+    <ClInclude Include="zlib\inftrees.h" />
+    <ClInclude Include="zlib\trees.h" />
+    <ClInclude Include="zlib\zconf.h" />
+    <ClInclude Include="zlib\zlib.h" />
+    <ClInclude Include="zlib\zutil.h" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Self extracting archive stubs stub0.exe ... stub7.exe (one per compression algorithm: paqN is compiled into stubN).
+
+  This project file is a small "meta project": built as is, it builds the 8 real stubs in parallel by building itself
+  again with SfxAlgo=0..7 (ConfigurationType Application, static CRT, defines SFX and SFX_<n>).
+-->
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|Win32"><Configuration>Debug</Configuration><Platform>Win32</Platform></ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|x64"><Configuration>Debug</Configuration><Platform>x64</Platform></ProjectConfiguration>
+    <ProjectConfiguration Include="Release|Win32"><Configuration>Release</Configuration><Platform>Win32</Platform></ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64"><Configuration>Release</Configuration><Platform>x64</Platform></ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>18.0</VCProjectVersion>
+    <ProjectGuid>{4FBC9F9B-4308-4E4F-A5C0-9EA69ED2C7E1}</ProjectGuid>
+    <RootNamespace>stub</RootNamespace>
+    <Keyword>Win32Proj</Keyword>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType Condition="'$(SfxAlgo)' == ''">Utility</ConfigurationType>
+    <ConfigurationType Condition="'$(SfxAlgo)' != ''">Application</ConfigurationType>
+    <PlatformToolset>v145</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+    <UseDebugLibraries Condition="'$(Configuration)' == 'Debug'">true</UseDebugLibraries>
+    <UseDebugLibraries Condition="'$(Configuration)' != 'Debug'">false</UseDebugLibraries>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <Import Project="$(MSBuildThisFileDirectory)..\kgb.cpp.props" />
+  <PropertyGroup Condition="'$(SfxAlgo)' != ''">
+    <TargetName>stub$(SfxAlgo)</TargetName>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <PreprocessorDefinitions>_WINDOWS;SFX;SFX_$(SfxAlgo);Z_PREFIX;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <Link>
+      <SubSystem>Windows</SubSystem>
+    </Link>
+    <Manifest>
+      <EnableDpiAwareness>PerMonitorHighDPIAware</EnableDpiAwareness>
+    </Manifest>
+  </ItemDefinitionGroup>
+  <ItemGroup Condition="'$(SfxAlgo)' != ''">
+    <ClCompile Include="dPasswd.cpp" />
+    <ClCompile Include="stub.cpp" />
+    <ClCompile Include="stubDlg.cpp" />
+    <ClInclude Include="dPasswd.h" />
+    <ClInclude Include="resource.h" />
+    <ClInclude Include="stdafx.h" />
+    <ClInclude Include="stub.h" />
+    <ClInclude Include="stubDlg.h" />
+    <ClInclude Include="..\compress.cpp" />
+    <ClInclude Include="..\home.cpp" />
+    <ResourceCompile Include="stub.rc" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(SfxAlgo)' != ''">
+    <ProjectReference Include="..\aes\aes.vcxproj">
+      <Project>{5B40C5C1-9837-46F7-BD30-E72479894CE8}</Project>
+      <GlobalPropertiesToRemove>SfxAlgo</GlobalPropertiesToRemove>
+      <AdditionalProperties>StaticCrt=true</AdditionalProperties>
+    </ProjectReference>
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+
+  <!-- meta project: build the 8 stubs -->
+  <Target Name="BuildSfxStubs" AfterTargets="Build" Condition="'$(SfxAlgo)' == ''">
+    <ItemGroup>
+      <SfxStub Include="$(MSBuildProjectFullPath)">
+        <AdditionalProperties>SfxAlgo=0;StaticCrt=true</AdditionalProperties>
+      </SfxStub>
+      <SfxStub Include="$(MSBuildProjectFullPath)">
+        <AdditionalProperties>SfxAlgo=1;StaticCrt=true</AdditionalProperties>
+      </SfxStub>
+      <SfxStub Include="$(MSBuildProjectFullPath)">
+        <AdditionalProperties>SfxAlgo=2;StaticCrt=true</AdditionalProperties>
+      </SfxStub>
+      <SfxStub Include="$(MSBuildProjectFullPath)">
+        <AdditionalProperties>SfxAlgo=3;StaticCrt=true</AdditionalProperties>
+      </SfxStub>
+      <SfxStub Include="$(MSBuildProjectFullPath)">
+        <AdditionalProperties>SfxAlgo=4;StaticCrt=true</AdditionalProperties>
+      </SfxStub>
+      <SfxStub Include="$(MSBuildProjectFullPath)">
+        <AdditionalProperties>SfxAlgo=5;StaticCrt=true</AdditionalProperties>
+      </SfxStub>
+      <SfxStub Include="$(MSBuildProjectFullPath)">
+        <AdditionalProperties>SfxAlgo=6;StaticCrt=true</AdditionalProperties>
+      </SfxStub>
+      <SfxStub Include="$(MSBuildProjectFullPath)">
+        <AdditionalProperties>SfxAlgo=7;StaticCrt=true</AdditionalProperties>
+      </SfxStub>
+    </ItemGroup>
+    <MSBuild Projects="@(SfxStub)" Targets="Build" BuildInParallel="true" />
+  </Target>
+</Project>

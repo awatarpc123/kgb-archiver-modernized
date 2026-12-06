@@ -820,7 +820,7 @@ private: System::Void newArchive_Load(System::Object^  sender, System::EventArgs
 			 }
 		 }
 private: System::Void bBrowse_Click(System::Object^  sender, System::EventArgs^  e) {
-			 if(dSave->ShowDialog() == Windows::Forms::DialogResult::OK)
+			 if(dSave->ShowDialog() == System::Windows::Forms::DialogResult::OK)
 				 tDestination->Text = dSave->FileName;
 		 }
 private: System::Void tDestination_TextChanged(System::Object^  sender, System::EventArgs^  e) {
@@ -888,7 +888,7 @@ private: System::Void cLevel_SelectedIndexChanged(System::Object^  sender, Syste
 		 }
 
 private: System::Void newArchive_FormClosing(System::Object^  sender, System::Windows::Forms::FormClosingEventArgs^  e) {
-			 if(this->DialogResult == Windows::Forms::DialogResult::OK){			
+			 if(this->DialogResult == System::Windows::Forms::DialogResult::OK){			
 				if(tDestination->Text->Length < 4){
 					 MessageBox::Show(getString("ProvideArchName"), L"KGB Archiver");
 					 e->Cancel = true;
@@ -925,7 +925,7 @@ private: System::Void newArchive_FormClosing(System::Object^  sender, System::Wi
 					 e->Cancel = true;
 					 return;
 				 }else if(RAM.ullTotalPhys *3/4 < (neededMem<<20)){
-					 if(MessageBox::Show(getString("CompressionCauseSystemSlowdown"), L"KGB Archiver 2", MessageBoxButtons::YesNo, MessageBoxIcon::Warning) == Windows::Forms::DialogResult::No){
+					 if(MessageBox::Show(getString("CompressionCauseSystemSlowdown"), L"KGB Archiver 2", MessageBoxButtons::YesNo, MessageBoxIcon::Warning) == System::Windows::Forms::DialogResult::No){
 						 e->Cancel = true;
 						 return;
 					 }
@@ -975,17 +975,17 @@ private: System::Void newArchive_FormClosing(System::Object^  sender, System::Wi
 			 //Close();
 		 }
 private: System::Void bNext_Click(System::Object^  sender, System::EventArgs^  e) {
-			 this->DialogResult = Windows::Forms::DialogResult::OK;
+			 this->DialogResult = System::Windows::Forms::DialogResult::OK;
 		 }
 private: System::Void bCancel_Click(System::Object^  sender, System::EventArgs^  e) {
-			 this->DialogResult = Windows::Forms::DialogResult::Cancel;
+			 this->DialogResult = System::Windows::Forms::DialogResult::Cancel;
 		 }
 private: System::Void bAddDir_Click(System::Object^  sender, System::EventArgs^  e) {
-			 if(dAddDir->ShowDialog() == Windows::Forms::DialogResult::OK){
+			 if(dAddDir->ShowDialog() == System::Windows::Forms::DialogResult::OK){
 				 String ^dir = dAddDir->SelectedPath + L"/";
 				 if(dir->Length > curDir->Length){
 					 if(dir->Substring(0, curDir->Length-1) == curDir->Substring(0, curDir->Length-1)){
-						 //Windows::Forms::MessageBox::Show(dir->Substring(0, curDir->Length-1) + L"\n" + curDir->Substring(0, curDir->Length-1));
+						 //System::Windows::Forms::MessageBox::Show(dir->Substring(0, curDir->Length-1) + L"\n" + curDir->Substring(0, curDir->Length-1));
 						 dir = dir->Substring(curDir->Length);
 					 
 					 }
@@ -1013,7 +1013,7 @@ private: System::Void bAddDir_Click(System::Object^  sender, System::EventArgs^ 
 			 }
 		 }
 private: System::Void bAddFile_Click(System::Object^  sender, System::EventArgs^  e) {
-			 if(dAddFile->ShowDialog() == Windows::Forms::DialogResult::OK){
+			 if(dAddFile->ShowDialog() == System::Windows::Forms::DialogResult::OK){
 				 lFiles->BeginUpdate();
 				 bool found;
 

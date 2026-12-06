@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Common build layout for every project of the KGB Archiver 2 solution.
+
+  All final binaries of one configuration end up in   <repo>\out\<Platform>\<Configuration>\
+  (the layout of the former "release" folder), everything else (objects, import libs, pdb files and the
+  static libraries) goes to                           <repo>\obj\<Platform>\<Configuration>\
+-->
+<Project>
+  <PropertyGroup>
+    <KgbRoot>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\'))</KgbRoot>
+    <KgbObjRoot>$(KgbRoot)obj\$(Platform)\$(Configuration)\</KgbObjRoot>
+    <!-- projects that are built twice (static and dynamic CRT, one stub per algorithm) get their own intermediate folders -->
+    <KgbVariant Condition="'$(StaticCrt)' == 'true'">_mt</KgbVariant>
+    <KgbVariant Condition="'$(SfxAlgo)' != ''">$(KgbVariant)_sfx$(SfxAlgo)</KgbVariant>
+    <OutDir>$(KgbRoot)out\$(Platform)\$(Configuration)\</OutDir>
+    <IntDir>$(KgbObjRoot)$(MSBuildProjectName)$(KgbVariant)\</IntDir>
+  </PropertyGroup>
+</Project>

@@ -45,14 +45,17 @@ public:
 	char mode;
 	char format;
 	bool runBackground;
-	statsThread(){fMain = nullptr;mode=0;runBackground=false;}
+	volatile bool stop; // replaces Thread::Abort() which is not supported on .NET Core
+	statsThread(){fMain = nullptr;mode=0;runBackground=false;stop=false;}
 	void start(){
 		__int64 ratio;
 		__int64 completion;
-		array<Drawing::Icon^> ^ico = gcnew array<Drawing::Icon^>(6);
+		cli::array<Drawing::Icon^> ^ico = gcnew cli::array<Drawing::Icon^>(6);
 
-		while(!fMain->loaded)
+		while(!fMain->loaded && !stop)
 			Sleep(10);
+		if(stop)
+			return;
 
 		ico[0] = Drawing::Icon::FromHandle(((Drawing::Bitmap^)fMain->iTrayList->Images[0])->GetHicon());
 		ico[1] = Drawing::Icon::FromHandle(((Drawing::Bitmap^)fMain->iTrayList->Images[1])->GetHicon());
@@ -163,8 +166,10 @@ public:
 			}catch(Exception ^e){
 				//MessageBox::Show(e->ToString()/*String::Format(L"Error code: {0}", err)*/);
 			}
-		}while(fMain->loaded && WaitForSingleObject(*hThread, 200) == WAIT_TIMEOUT/*compressStatus.done_all!=compressStatus.uncompressed_all*/);
+		}while(!stop && fMain->loaded && WaitForSingleObject(*hThread, 200) == WAIT_TIMEOUT/*compressStatus.done_all!=compressStatus.uncompressed_all*/);
 
+		if(stop)
+			return;
 		if(fMain->loaded)
 			fMain->DialogResult = DialogResult::OK;
 		fMain->Close();
@@ -183,7 +188,7 @@ namespace kgb2compressor {
 
 		CZipArchive zip;
 		CZipFileHeader header;
-		wchar_t pass[32];
+		wchar_t pass[33] = {0}; // 32 chars + terminator
 		wstring orgArchName;
 
 		if(cmsi.sfx){
@@ -213,7 +218,7 @@ namespace kgb2compressor {
 			compressStatus.done_cur = 0;
 			
 			if(!zip.AddNewFile(cmsi.files[i].name, cmsi.algoMode)){
-				Windows::Forms::MessageBox::Show(getString("AccessDeniedSkipping"), L"KGB Archiver");
+				System::Windows::Forms::MessageBox::Show(getString("AccessDeniedSkipping"), L"KGB Archiver");
 			}
 
 			zip.GetFileInfo(header, i);
@@ -278,7 +283,7 @@ namespace kgb2compressor {
 		zip.Open(cmsi.archiveName.c_str(), CZipArchive::OpenMode::zipOpenReadOnly);
 		
 		if(cmsi.encryption.enabled){
-			wchar_t pass[32];
+			wchar_t pass[33] = {0}; // 32 chars + terminator
 			mbstowcs(pass, (char *)cmsi.encryption.pass, 32);
 			
 			zip.SetPassword(pass);
@@ -354,7 +359,7 @@ namespace kgb2compressor {
 		zip.Open(cmsi.archiveName.c_str(), CZipArchive::OpenMode::zipOpenReadOnly);
 		
 		if(cmsi.encryption.enabled){
-			wchar_t pass[32];
+			wchar_t pass[33] = {0}; // 32 chars + terminator
 			mbstowcs(pass, (char *)cmsi.encryption.pass, 32);
 			
 			zip.SetPassword(pass);
@@ -405,9 +410,11 @@ DWORD WINAPI deleteArchive(LPVOID lpParam){
 }
 
 [STAThreadAttribute]
-int main(array<System::String ^> ^args)
+int main(cli::array<System::String ^> ^args)
 {
 	// Enabling Windows XP visual effects before any controls are created
+	// .NET Core: per-monitor-v2 high DPI (must be set before any window is created)
+	Application::SetHighDpiMode(HighDpiMode::PerMonitorV2);
 	Application::EnableVisualStyles();
 	Application::SetCompatibleTextRenderingDefault(false); 
 
@@ -420,7 +427,7 @@ int main(array<System::String ^> ^args)
 	
 	char mode = 0; //0 - compress, 1 - decompress, 2 - test
 	char format = FORMAT_KGB; //0 - kgb, 1 - zip
-	wchar_t passwd[32];
+	wchar_t passwd[33] = {0}; // 32 chars + terminator (wcscpy below)
 	compressInfo cmsi;
 	//wstring destination;
 	bool openDir = false;
@@ -470,7 +477,7 @@ int main(array<System::String ^> ^args)
 								else
 									cmsi.insertDir((wchar_t*)Runtime::InteropServices::Marshal::StringToHGlobalUni(s->Substring(0, s->Length-1)).ToPointer());
 							}
-						}catch(Exception ^e){Windows::Forms::MessageBox::Show(e->ToString());}
+						}catch(Exception ^e){System::Windows::Forms::MessageBox::Show(e->ToString());}
 					}else{ //decompress or test
 						try{
 							while(1){
@@ -480,7 +487,7 @@ int main(array<System::String ^> ^args)
 									break;
 								cmsi.files2decompress.push_back((wchar_t*)Runtime::InteropServices::Marshal::StringToHGlobalUni(s).ToPointer());
 							}
-						}catch(Exception ^e){Windows::Forms::MessageBox::Show(e->ToString());}
+						}catch(Exception ^e){System::Windows::Forms::MessageBox::Show(e->ToString());}
 					}
 					delete strReader;
 					//delete s;
@@ -575,6 +582,7 @@ int main(array<System::String ^> ^args)
 	stats->format = format;
 	stats->runBackground = runBackground;
 	hStatsThread = gcnew Threading::Thread(gcnew Threading::ThreadStart(stats, &statsThread::start));
+	hStatsThread->IsBackground = true;
 	hStatsThread->Start();
 
 	if(runBackground)
@@ -583,7 +591,7 @@ int main(array<System::String ^> ^args)
 	Application::Run(fMain);
 
 	if(fMain->DialogResult == DialogResult::Cancel){
-		hStatsThread->Abort();
+		stats->stop = true; // Thread::Abort() is not available on .NET Core
 		TerminateThread(hThread, 0);
 		
 		//MessageBox::Show(gcnew String(cmsi.archiveName.c_str()));
@@ -605,7 +613,7 @@ int main(array<System::String ^> ^args)
 				//fMain->iTray = gcnew NotifyIcon;
 				fMain2->iTray->Icon = Drawing::Icon::FromHandle(((Drawing::Bitmap^)fMain2->iTrayList->Images[5])->GetHicon());
 				fMain2->iTray->BalloonTipTitle = String::Format(getString("DoneBalloonTitle"), (mode==0 ? getString("Compression"): (mode==1 ? getString("Decompression") : getString("Test"))));
-				//Windows::Forms::MessageBox::Show("1");
+				//System::Windows::Forms::MessageBox::Show("1");
 				if(mode == 0)
 					fMain2->iTray->BalloonTipText = String::Format(getString("DoneCompressionBalloonTip"),
 					gcnew String(convertUnits(compressStatus.compressed_all).c_str()),
@@ -617,7 +625,7 @@ int main(array<System::String ^> ^args)
 					gcnew String(convertTime(_time64(NULL)-compressStatus.startTime).c_str()));
 				else
 					fMain2->iTray->BalloonTipText = String::Format(getString("DoneTestingBallonTip"), gcnew String(cmsi.archiveName.c_str()));
-				//Windows::Forms::MessageBox::Show("2");
+				//System::Windows::Forms::MessageBox::Show("2");
 				fMain2->iTray->ShowBalloonTip(7500);
 				
 				if(openDir)

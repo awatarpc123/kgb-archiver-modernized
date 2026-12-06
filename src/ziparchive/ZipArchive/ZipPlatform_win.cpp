@@ -42,7 +42,7 @@
 const TCHAR CZipPathComponent::m_cSeparator = _T('\\');
 
 
-#ifndef _UTIMBUF_DEFINED
+#if !defined(_UTIMBUF_DEFINED) && !defined(_MSC_VER) //MSVC (any CRT) already declares struct _utimbuf
 	#define _utimbuf utimbuf 
 #endif
 

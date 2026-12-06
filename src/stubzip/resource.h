@@ -3,6 +3,8 @@
 // Used by stub.rc
 //
 #define IDD_STUB_DIALOG                 102
+#define IDI_STUB                        128
+#define IDC_STATIC                      -1
 #define IDD_DIALOG_PASSWD               131
 #define IDD_DIALOG_MAIN                 132
 #define IDC_EDIT1                       1000

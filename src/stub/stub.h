@@ -1,31 +1,6 @@
-// stub.h : main header file for the PROJECT_NAME application
+// stub.h : main header file of the self extracting stub (plain Win32)
 //
 
 #pragma once
 
-#ifndef __AFXWIN_H__
-	#error "include 'stdafx.h' before including this file for PCH"
-#endif
-
 #include "resource.h"		// main symbols
-
-
-// CstubApp:
-// See stub.cpp for the implementation of this class
-//
-
-class CstubApp : public CWinApp
-{
-public:
-	CstubApp();
-
-// Overrides
-	public:
-	virtual BOOL InitInstance();
-
-// Implementation
-
-	DECLARE_MESSAGE_MAP()
-};
-
-extern CstubApp theApp;

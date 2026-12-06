@@ -9,9 +9,11 @@ using namespace KGBArchiver2net;
 using namespace Microsoft::Win32;
 
 [STAThreadAttribute]
-int main(array<System::String ^> ^args)
+int main(cli::array<System::String ^> ^args)
 {
 	// Enabling Windows XP visual effects before any controls are created
+	// .NET Core: per-monitor-v2 high DPI (must be set before any window is created)
+	Application::SetHighDpiMode(HighDpiMode::PerMonitorV2);
 	Application::EnableVisualStyles();
 	Application::SetCompatibleTextRenderingDefault(false);
 	

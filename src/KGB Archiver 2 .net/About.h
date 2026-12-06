@@ -199,7 +199,7 @@ namespace KGBArchiver2net {
 				 bDonations->Navigate(IO::Path::GetDirectoryName(Application::ExecutablePath) + L"\\donations.htm");
 			 }
 	private: System::Void lHomepage_LinkClicked(System::Object^  sender, System::Windows::Forms::LinkLabelLinkClickedEventArgs^  e) {
-				 Diagnostics::Process::Start(L"http://kgbarchiver.sourceforge.net/");
+				 { Diagnostics::ProcessStartInfo ^u = gcnew Diagnostics::ProcessStartInfo(L"http://kgbarchiver.sourceforge.net/"); u->UseShellExecute = true; Diagnostics::Process::Start(u); }
 			 }
 };
 }

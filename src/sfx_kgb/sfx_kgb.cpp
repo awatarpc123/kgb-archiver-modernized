@@ -41,7 +41,7 @@ int APIENTRY _tWinMain(HINSTANCE hInstance,
 	GetTempPath(sizeof(temp)/sizeof(*temp), temp);
 	//GetLongPathName(temp, temp, sizeof(temp)/sizeof(*temp));
 	GetTempFileName(temp, L"", 0, stub_name);
-	wsprintf(dll_name, L"%s\\decompressor.dll", temp);
+	_snwprintf_s(dll_name, sizeof(dll_name)/sizeof(*dll_name), _TRUNCATE, L"%s\\decompressor.dll", temp);
 
 	archive = _wfopen(arch_name, L"rb");
 	if(archive == NULL){
@@ -49,7 +49,7 @@ int APIENTRY _tWinMain(HINSTANCE hInstance,
 		return 0;
 	}
 	
-	wsprintf(cmd, L"\"%s\" %s", stub_name, arch_name);
+	_snwprintf_s(cmd, sizeof(cmd)/sizeof(*cmd), _TRUNCATE, L"\"%s\" \"%s\"", stub_name, arch_name);
 
 	for(__int64 i=0;fread(buffer, sizeof(*buffer), sizeof(buffer)/sizeof(*buffer), archive) && done < 2;i = _ftelli64(archive)){
 	//while(!feof(archive)){

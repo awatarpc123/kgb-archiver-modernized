@@ -433,7 +433,7 @@ private: System::Void bBrowse_Click(System::Object^  sender, System::EventArgs^ 
 			 try{
 				 dBrowser->SelectedPath = tDestination->Text;
 			 }catch(...){}
-			 if(dBrowser->ShowDialog() == Windows::Forms::DialogResult::OK)
+			 if(dBrowser->ShowDialog() == System::Windows::Forms::DialogResult::OK)
 				 tDestination->Text = dBrowser->SelectedPath;
 		 }
 private: System::Void bNext_Click(System::Object^  sender, System::EventArgs^  e) {
@@ -442,12 +442,12 @@ private: System::Void bNext_Click(System::Object^  sender, System::EventArgs^  e
 			 else if(tPasswd->Enabled && tPasswd->Text->Length == 0)
 				 MessageBox::Show(getString("ProvidePassword"), L"KGB Archiver 2");
 			 else{
-				 this->DialogResult = Windows::Forms::DialogResult::OK;
+				 this->DialogResult = System::Windows::Forms::DialogResult::OK;
 				 Close();
 			 }
 		 }
 private: System::Void Extract_FormClosing(System::Object^  sender, System::Windows::Forms::FormClosingEventArgs^  e) {
-			 if(this->DialogResult == Windows::Forms::DialogResult::OK){			
+			 if(this->DialogResult == System::Windows::Forms::DialogResult::OK){			
 				MEMORYSTATUSEX RAM;
 				 unsigned int neededMem = 17; //for ZIP
 				 unsigned int kgbMem[8][10] = {{12}, {58}, {60}, {201}, {344}, {367}, 
@@ -471,7 +471,7 @@ private: System::Void Extract_FormClosing(System::Object^  sender, System::Windo
 					 e->Cancel = true;
 					 return;
 				 }else if(RAM.ullTotalPhys *3/4 < (neededMem<<20)){
-					 if(MessageBox::Show(getString("DecompressionCauseSystemSlowdown"), L"KGB Archiver 2", MessageBoxButtons::YesNo, MessageBoxIcon::Warning) == Windows::Forms::DialogResult::No){
+					 if(MessageBox::Show(getString("DecompressionCauseSystemSlowdown"), L"KGB Archiver 2", MessageBoxButtons::YesNo, MessageBoxIcon::Warning) == System::Windows::Forms::DialogResult::No){
 						 e->Cancel = true;
 						 return;
 					 }

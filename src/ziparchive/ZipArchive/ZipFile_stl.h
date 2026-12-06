@@ -88,7 +88,7 @@ public:
 			ThrowError();
 		else
 		{
-			m_szFileName.empty();
+			(void)m_szFileName.empty(); //no-op as in the original (empty() only queries); the file name is kept after Close
 			m_hFile = -1;
 		}
 	}

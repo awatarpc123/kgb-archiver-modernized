@@ -399,6 +399,11 @@ which computes 8 elements at a time, is not any faster).
 #include <time.h>
 #include <math.h>
 #include <ctype.h>
+#include <stdint.h>
+#include <stddef.h>
+#ifndef NOASM
+#include <emmintrin.h>  // SSE2 intrinsics replace paq7asm*.asm (identical results, works on x86 and x64)
+#endif
 #define NDEBUG  // uncomment for debugging (turns on Array bound checks)
 #include <assert.h>
 namespace std {}
@@ -477,7 +482,7 @@ template<class T> Array<T>::Array(int i): n(i) {
   programChecker.alloc(sz);
   ptr = (char*)calloc(sz, 1);
   if (!ptr) fprintf(stderr, "Out of memory\n"), exit(1);
-  data = (T*)(ptr+64-(((long)ptr)&63));
+  data = (T*)(ptr+64-(((uintptr_t)ptr)&63));
 }
 
 ////////////////////////////// Buf /////////////////////////////
@@ -774,8 +779,22 @@ int dot_product(short *t, short *w, int n) {
     sum+=(t[i]*w[i]+t[i+1]*w[i+1]) >> 8;
   return sum;
 }
-#else  // The NASM version uses MMX and is about 8 times faster.
-extern "C" int dot_product(short *t, short *w, int n);  // in NASM
+#else  // SSE2 version (replaces the NASM/YASM code, bit-exact with paq7asmsse.asm)
+// dot product of n signed words, n rounded up to a multiple of 8, every 32-bit partial
+// sum is scaled down by 8 bits exactly like the original assembly did (psrad 8).
+static int dot_product(short *t, short *w, int n) {
+  n=(n+7)&-8;
+  if (n<=0) return 0;
+  __m128i sum=_mm_setzero_si128();
+  for (int i=0; i<n; i+=8) {
+    __m128i a=_mm_load_si128((const __m128i*)(t+i));
+    __m128i b=_mm_load_si128((const __m128i*)(w+i));
+    sum=_mm_add_epi32(sum, _mm_srai_epi32(_mm_madd_epi16(a, b), 8));
+  }
+  sum=_mm_add_epi32(sum, _mm_srli_si128(sum, 8));
+  sum=_mm_add_epi32(sum, _mm_srli_si128(sum, 4));
+  return _mm_cvtsi128_si32(sum);
+}
 #endif
 
 // Train neural network weights w[n] given inputs t[n] and err.
@@ -793,7 +812,24 @@ void train(short *t, short *w, int n, int err) {
   }
 }
 #else
-extern "C" void train(short *t, short *w, int n, int err);  // in NASM
+// SSE2 version, same operation sequence as the original assembly:
+// w[i] = sat16(w[i] + (((sat16(2*t[i]) * err >> 16) + 1) >> 1))
+static void train(short *t, short *w, int n, int err) {
+  n=(n+7)&-8;
+  if (n<=0) return;
+  const __m128i verr=_mm_set1_epi16((short)err);
+  const __m128i one=_mm_set1_epi16(1);
+  for (int i=0; i<n; i+=8) {
+    __m128i tv=_mm_load_si128((const __m128i*)(t+i));
+    __m128i wv=_mm_load_si128((const __m128i*)(w+i));
+    tv=_mm_adds_epi16(tv, tv);          // t[i]*2, saturated
+    tv=_mm_mulhi_epi16(tv, verr);       // t[i]*err*2 >> 16
+    tv=_mm_adds_epi16(tv, one);         // +1
+    tv=_mm_srai_epi16(tv, 1);           // >> 1
+    wv=_mm_adds_epi16(wv, tv);          // w[i] + ..., saturated
+    _mm_store_si128((__m128i*)(w+i), wv);
+  }
+}
 #endif
 
 class Mixer {
@@ -930,7 +966,7 @@ public:
 //////////////////////////// hash //////////////////////////////
 
 // Hash 2-5 ints.
-inline U32 hash(U32 a, U32 b, U32 c=~0, U32 d=~0, U32 e=~0) {
+inline U32 paq_hash(U32 a, U32 b, U32 c=~0, U32 d=~0, U32 e=~0) {
   U32 h=a*200002979u+b*30005491u+c*50004239u+d*70004807u+e*110002499u;
   return h^h>>9^a>>2^b>>3^c>>4^c>>5^e>>6;
 }
@@ -1266,7 +1302,7 @@ void wordModel(Mixer& m) {
     if (c>='A' && c<='Z')
       c+='a'-'A';
     if (c>='a' && c<='z')
-      word0^=hash(word0, c);
+      word0^=paq_hash(word0, c);
     else if (word0) {
       word4=word3;
       word3=word2;
@@ -1277,23 +1313,23 @@ void wordModel(Mixer& m) {
     if (c==10) nl1=nl, nl=pos-1;
     int i=0;
     int col=min(255, pos-nl), above=buf[nl1+col]; // text column context
-    U32 h=hash(++i, word0, buf(1));
+    U32 h=paq_hash(++i, word0, buf(1));
     int w=h&wpos.size()-1;
     cm1.set(h);
     cm2.set(word0);
-    cm3.set(hash(++i, h, word1));
-    cm4.set(hash(++i, word0, word1));
-    cm5.set(hash(++i, h, word2));
-    cm6.set(hash(++i, h, word1, word2));
-    cm7.set(hash(++i, h, word3));
-    cm8.set(hash(++i, h, word4));
-    wcm.set(hash(++i, w, w>>8, llog(pos-wpos[w])>>4));
+    cm3.set(paq_hash(++i, h, word1));
+    cm4.set(paq_hash(++i, word0, word1));
+    cm5.set(paq_hash(++i, h, word2));
+    cm6.set(paq_hash(++i, h, word1, word2));
+    cm7.set(paq_hash(++i, h, word3));
+    cm8.set(paq_hash(++i, h, word4));
+    wcm.set(paq_hash(++i, w, w>>8, llog(pos-wpos[w])>>4));
     wpos[w]=pos;
 
     // Text column models
-    lcm1.set(h=hash(++i, col, buf(1)));
-    lcm2.set(h=hash(++i, buf(1), above));
-    lcm3.set(h=hash(++i, col, above));
+    lcm1.set(h=paq_hash(++i, col, buf(1)));
+    lcm2.set(h=paq_hash(++i, buf(1), above));
+    lcm3.set(h=paq_hash(++i, col, above));
   }
 
   // Predict
@@ -1340,12 +1376,12 @@ void recordModel(Mixer& m) {
 
     // Set 2 dimensional contexts
     int col=pos%rlen;
-    cm1.set(hash(1, rlen, buf(1), buf(rlen)));
-    cm2.set(hash(2, rlen, buf(rlen), buf(rlen*2)));
-    cm3.set(hash(3, rlen, buf(rlen), col));
-    cm4.set(hash(4, rlen, buf(1), col));
-    cm5.set(hash(5, buf(1), min(255, pos-cpos1[buf(1)])));
-    cm6.set(hash(6, buf(1), buf(2), llog(pos-wpos1[w])>>2));
+    cm1.set(paq_hash(1, rlen, buf(1), buf(rlen)));
+    cm2.set(paq_hash(2, rlen, buf(rlen), buf(rlen*2)));
+    cm3.set(paq_hash(3, rlen, buf(rlen), col));
+    cm4.set(paq_hash(4, rlen, buf(1), col));
+    cm5.set(paq_hash(5, buf(1), min(255, pos-cpos1[buf(1)])));
+    cm6.set(paq_hash(6, buf(1), buf(2), llog(pos-wpos1[w])>>2));
 
     // update last context positions
     cpos2[c]=cpos1[c];
@@ -1371,14 +1407,14 @@ void sparseModel(Mixer& m) {
     scm4(0x20000), scm5(0x20000), scm6(0x20000), scm7(0x20000), scm8(0x20000);
   if (bpos==0) {
     int i=0;
-    cm13.set(hash(++i, buf(1), buf(3)));
-    cm14.set(hash(++i, buf(1), buf(4)));
-    cm15.set(hash(++i, buf(1), buf(5)));
-    cm16.set(hash(++i, buf(1), buf(6)));
-    cm23.set(hash(++i, buf(2), buf(3)));
-    cm24.set(hash(++i, buf(2), buf(4)));
-    cm36.set(hash(++i, buf(3), buf(6)));
-    cm48.set(hash(++i, buf(4), buf(8)));
+    cm13.set(paq_hash(++i, buf(1), buf(3)));
+    cm14.set(paq_hash(++i, buf(1), buf(4)));
+    cm15.set(paq_hash(++i, buf(1), buf(5)));
+    cm16.set(paq_hash(++i, buf(1), buf(6)));
+    cm23.set(paq_hash(++i, buf(2), buf(3)));
+    cm24.set(paq_hash(++i, buf(2), buf(4)));
+    cm36.set(paq_hash(++i, buf(3), buf(6)));
+    cm48.set(paq_hash(++i, buf(4), buf(8)));
     scm1.set(buf(1));
     scm2.set(buf(2));
     scm3.set(buf(3));
@@ -1491,14 +1527,14 @@ int bmpModel(Mixer& m) {
     mean>>=2;
     const int logvar=ilog(var);
     int i=0;
-    cm1.set(hash(++i, buf(3)>>2, buf(w)>>2, color));
-    cm2.set(hash(++i, buf(3)>>2, buf(1)>>2, color));
-    cm3.set(hash(++i, buf(3)>>2, buf(2)>>2, color));
-    cm4.set(hash(++i, buf(w)>>2, buf(1)>>2, color));
-    cm5.set(hash(++i, buf(w)>>2, buf(1)>>2, color));
-    cm6.set(hash(++i, buf(3)+buf(w)>>1, color));
-    cm7.set(hash(++i, buf(3)+buf(w)>>3, buf(1)>>5, buf(2)>>5, color));
-    cm8.set(hash(++i, mean, logvar>>5, color));
+    cm1.set(paq_hash(++i, buf(3)>>2, buf(w)>>2, color));
+    cm2.set(paq_hash(++i, buf(3)>>2, buf(1)>>2, color));
+    cm3.set(paq_hash(++i, buf(3)>>2, buf(2)>>2, color));
+    cm4.set(paq_hash(++i, buf(w)>>2, buf(1)>>2, color));
+    cm5.set(paq_hash(++i, buf(w)>>2, buf(1)>>2, color));
+    cm6.set(paq_hash(++i, buf(3)+buf(w)>>1, color));
+    cm7.set(paq_hash(++i, buf(3)+buf(w)>>3, buf(1)>>5, buf(2)>>5, color));
+    cm8.set(paq_hash(++i, mean, logvar>>5, color));
     scm1.set(buf(3)+buf(w)>>1);
     scm2.set(buf(3)+buf(w)-buf(w+3)>>1);
     scm3.set(buf(3)*2-buf(6)>>1);
@@ -1778,7 +1814,7 @@ int jpegModel(Mixer& m) {
           huff4=huff3;
           huff3=huff2;
           huff2=huff1;
-          huff1=hash(huffcode, huffbits);
+          huff1=paq_hash(huffcode, huffbits);
           rs4=rs3;
           rs3=rs2;
           rs2=rs1;
@@ -1863,21 +1899,21 @@ int jpegModel(Mixer& m) {
   if (hbcount==0) {
     const int mpos=mcupos>>4|!(mcupos&-64)<<7;
     int n=0;
-    cxt[0]=hash(++n, hc, mcupos>>2, min(3, mcupos&63));
-    cxt[1]=hash(++n, hc, mpos>>4, cbuf[cpos-mcusize]);
-    cxt[2]=hash(++n, hc, mpos>>4, cbuf[cpos-width*mcusize]);
-    cxt[3]=hash(++n, hc, ilog(ssum3), mcupos);
-    cxt[4]=hash(++n, hc, mcupos, column>>3);
-    cxt[5]=hash(++n, hc, mcupos, column>>1);
-    cxt[6]=hash(++n, hc, rs1, mpos);
-    cxt[7]=hash(++n, hc, rs1, rs2);
-    cxt[8]=hash(++n, hc, rs1, rs2, rs3);
-    cxt[9]=hash(++n, hc, ssum>>4, mcupos);
-    cxt[10]=hash(++n, hc, mpos, cbuf[cpos-1]);
-    cxt[11]=hash(++n, hc, dc);
-    cxt[12]=hash(++n, hc, rs1, coef);
-    cxt[13]=hash(++n, hc, rs1, rs2, coef);
-    cxt[14]=hash(++n, hc, mcupos>>3, ssum3>>3);
+    cxt[0]=paq_hash(++n, hc, mcupos>>2, min(3, mcupos&63));
+    cxt[1]=paq_hash(++n, hc, mpos>>4, cbuf[cpos-mcusize]);
+    cxt[2]=paq_hash(++n, hc, mpos>>4, cbuf[cpos-width*mcusize]);
+    cxt[3]=paq_hash(++n, hc, ilog(ssum3), mcupos);
+    cxt[4]=paq_hash(++n, hc, mcupos, column>>3);
+    cxt[5]=paq_hash(++n, hc, mcupos, column>>1);
+    cxt[6]=paq_hash(++n, hc, rs1, mpos);
+    cxt[7]=paq_hash(++n, hc, rs1, rs2);
+    cxt[8]=paq_hash(++n, hc, rs1, rs2, rs3);
+    cxt[9]=paq_hash(++n, hc, ssum>>4, mcupos);
+    cxt[10]=paq_hash(++n, hc, mpos, cbuf[cpos-1]);
+    cxt[11]=paq_hash(++n, hc, dc);
+    cxt[12]=paq_hash(++n, hc, rs1, coef);
+    cxt[13]=paq_hash(++n, hc, rs1, rs2, coef);
+    cxt[14]=paq_hash(++n, hc, mcupos>>3, ssum3>>3);
   }
 
   // Predict next bit
@@ -1943,16 +1979,16 @@ int contextModel2() {
     int i=0;
     cm0.set(0);
     cm1.set(buf(1));
-    cm2.set(hash(++i, buf(1), buf(2)));
-    cm3.set(hash(++i, buf(1), buf(2), buf(3)));
-    cm4.set(hash(++i, buf(1), buf(2), buf(3), buf(4)));
-    cm5.set(h=hash(buf(1), buf(2), buf(3), buf(4), buf(5)));
-    cm6.set(h^=hash(++i, h, buf(6)));
-    rcm7.set(h^=hash(++i, h, buf(7)));
-    cm7.set(h^=hash(++i, h, buf(8)));
-    rcm9.set(h^=hash(++i, h, buf(9), buf(10)));
-    rcm10.set(h^=hash(++i, h, buf(11), buf(12)));
-    cm8.set(h^=hash(++i, h, buf(13), buf(14)));
+    cm2.set(paq_hash(++i, buf(1), buf(2)));
+    cm3.set(paq_hash(++i, buf(1), buf(2), buf(3)));
+    cm4.set(paq_hash(++i, buf(1), buf(2), buf(3), buf(4)));
+    cm5.set(h=paq_hash(buf(1), buf(2), buf(3), buf(4), buf(5)));
+    cm6.set(h^=paq_hash(++i, h, buf(6)));
+    rcm7.set(h^=paq_hash(++i, h, buf(7)));
+    cm7.set(h^=paq_hash(++i, h, buf(8)));
+    rcm9.set(h^=paq_hash(++i, h, buf(9), buf(10)));
+    rcm10.set(h^=paq_hash(++i, h, buf(11), buf(12)));
+    cm8.set(h^=paq_hash(++i, h, buf(13), buf(14)));
   }
   int order=0;
   order+=cm0.mix(m);
@@ -2013,8 +2049,8 @@ void Predictor::update() {
   pr=contextModel2();
   pr=a1.p(pr, c0)*3+pr>>2;
   int pr2=a2.p(pr, c0+256*buf(1));
-  int pr3=a3.p(pr, c0^hash(buf(1), buf(2))&0xffff);
-  int pr4=a4.p(pr, c0^hash(buf(1), buf(2), buf(3))&0xffff);
+  int pr3=a3.p(pr, c0^paq_hash(buf(1), buf(2))&0xffff);
+  int pr4=a4.p(pr, c0^paq_hash(buf(1), buf(2), buf(3))&0xffff);
   pr=pr2+pr3*2+pr4+2>>2;
 }
 

@@ -1,47 +1,35 @@
-// dPasswd.cpp : implementation file
+// dPasswd.cpp : password dialog (plain Win32 port of the former MFC dialog class)
 //
 
 #include "stdafx.h"
 #include "stub.h"
 #include "dPasswd.h"
 
-
-// dPasswd dialog
-
-IMPLEMENT_DYNAMIC(dPasswd, CDialog)
-
-dPasswd::dPasswd(CWnd* pParent /*=NULL*/)
-	: CDialog(dPasswd::IDD, pParent)
+static INT_PTR CALLBACK PasswdDlgProc(HWND hDlg, UINT message, WPARAM wParam, LPARAM lParam)
 {
-
+	switch(message){
+		case WM_INITDIALOG:
+			SetWindowLongPtrW(hDlg, DWLP_USER, lParam);
+			SendDlgItemMessageW(hDlg, IDC_EDIT1, EM_LIMITTEXT, 32, 0);
+			return TRUE;
+		case WM_COMMAND:
+			switch(LOWORD(wParam)){
+				case IDC_BUTTON2: //OK
+					GetDlgItemTextW(hDlg, IDC_EDIT1, (wchar_t*)GetWindowLongPtrW(hDlg, DWLP_USER), 33);
+					EndDialog(hDlg, 1);
+					return TRUE;
+				case IDC_BUTTON1: //Cancel
+				case IDCANCEL:
+					EndDialog(hDlg, 0);
+					return TRUE;
+			}
+			break;
+	}
+	return FALSE;
 }
 
-dPasswd::~dPasswd()
+bool askPassword(HWND owner, wchar_t *out)
 {
-}
-
-void dPasswd::DoDataExchange(CDataExchange* pDX)
-{
-	CDialog::DoDataExchange(pDX);
-	DDX_Control(pDX, IDC_EDIT1, ePasswd);
-}
-
-
-BEGIN_MESSAGE_MAP(dPasswd, CDialog)
-	ON_BN_CLICKED(IDC_BUTTON1, &dPasswd::OnBnClickedButton1)
-	ON_BN_CLICKED(IDC_BUTTON2, &dPasswd::OnBnClickedButton2)
-END_MESSAGE_MAP()
-
-
-// dPasswd message handlers
-
-void dPasswd::OnBnClickedButton1()
-{
-	EndDialog(0);
-}
-
-void dPasswd::OnBnClickedButton2()
-{
-	ePasswd.GetWindowText(passwd, 32);
-	EndDialog(1);
+	out[0] = L'\0';
+	return DialogBoxParamW(GetModuleHandleW(NULL), MAKEINTRESOURCEW(IDD_DIALOG_PASSWD), owner, PasswdDlgProc, (LPARAM)out) == 1;
 }

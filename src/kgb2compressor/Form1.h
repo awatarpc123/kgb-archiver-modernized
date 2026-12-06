@@ -393,7 +393,7 @@ namespace kgb2compressor {
 #pragma endregion
 	private: clock_t BalloonTipTime;
 	private: System::Void Form1_Load(System::Object^  sender, System::EventArgs^  e) {
-				 this->DialogResult = Windows::Forms::DialogResult::Cancel;
+				 this->DialogResult = System::Windows::Forms::DialogResult::Cancel;
 
 				 pThis = Diagnostics::Process::GetCurrentProcess();
 				 pThis->PriorityBoostEnabled = true;
@@ -420,7 +420,7 @@ private: System::Void iTray_MouseMove(System::Object^  sender, System::Windows::
 		 }
 public: System::Void Form1_LocationChanged(System::Object^  sender, System::EventArgs^  e) {
 			 if(this->WindowState == FormWindowState::Minimized){
-				 //this->DialogResult = Windows::Forms::DialogResult::None;
+				 //this->DialogResult = System::Windows::Forms::DialogResult::None;
 				 //this->WindowState = FormWindowState::Normal;
 				 this->Visible = false;
 				 
@@ -433,7 +433,7 @@ private: System::Void iTray_MouseDoubleClick(System::Object^  sender, System::Wi
 		 }
 private: System::Void bCancel_Click(System::Object^  sender, System::EventArgs^  e) {
 			 this->loaded = false;
-			 this->DialogResult = Windows::Forms::DialogResult::Cancel;
+			 this->DialogResult = System::Windows::Forms::DialogResult::Cancel;
 			 this->Close();
 		 }
 };

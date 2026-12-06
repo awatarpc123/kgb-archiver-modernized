@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|Win32"><Configuration>Debug</Configuration><Platform>Win32</Platform></ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|x64"><Configuration>Debug</Configuration><Platform>x64</Platform></ProjectConfiguration>
+    <ProjectConfiguration Include="Release|Win32"><Configuration>Release</Configuration><Platform>Win32</Platform></ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64"><Configuration>Release</Configuration><Platform>x64</Platform></ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>18.0</VCProjectVersion>
+    <ProjectGuid>{8BB77F0A-507B-4B74-AB6C-FC17AD12A7B1}</ProjectGuid>
+    <RootNamespace>kgb2compressor</RootNamespace>
+    <Keyword>ManagedCProj</Keyword>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+    <!-- C++/CLI on .NET (Core): the WinForms application runs on .NET 10 -->
+    <EnableManagedPackageReferenceSupport>true</EnableManagedPackageReferenceSupport>
+    <TargetFramework>net10.0-windows7.0</TargetFramework>
+    <UseAppHost>false</UseAppHost>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <PlatformToolset>v145</PlatformToolset>
+    <CLRSupport>NetCore</CLRSupport>
+    <CharacterSet>Unicode</CharacterSet>
+    <UseDebugLibraries Condition="'$(Configuration)' == 'Debug'">true</UseDebugLibraries>
+    <UseDebugLibraries Condition="'$(Configuration)' != 'Debug'">false</UseDebugLibraries>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <Import Project="$(MSBuildThisFileDirectory)..\kgb.cpp.props" />
+  <PropertyGroup>
+    <!-- the managed program is built as kgb2compressor.dll and started through an "apphost" (kgb2compressor.exe) that is created after linking -->
+    <TargetName>kgb2compressor</TargetName>
+    <TargetExt>.dll</TargetExt>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <PreprocessorDefinitions>_kgb2compressor;Z_PREFIX;_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <BasicRuntimeChecks>Default</BasicRuntimeChecks>
+      <ExceptionHandling Condition="'$(Configuration)' == 'Debug'">Async</ExceptionHandling>
+      <MinimalRebuild>false</MinimalRebuild>
+    </ClCompile>
+    <Link>
+      <!-- Console on purpose: the image is a managed .dll that is started by the apphost. The apphost itself is a GUI (windows) executable. -->
+      <SubSystem>Console</SubSystem>
+      <AdditionalDependencies>shell32.lib;user32.lib;advapi32.lib;ole32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.WindowsDesktop.App.WindowsForms" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="kgb2compressor.cpp" />
+    <ClCompile Include="AssemblyInfo.cpp" />
+    <ClCompile Include="..\language.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="Form1.h" />
+    <ClInclude Include="fShutdown.h" />
+    <ClInclude Include="overwrite.h" />
+    <ClInclude Include="resource.h" />
+    <ClInclude Include="stdafx.h" />
+    <ClInclude Include="shutdown.cpp" />
+    <ClInclude Include="..\language.h" />
+    <ClInclude Include="..\compress.cpp" />
+    <ClInclude Include="..\home.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="app.rc" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Form1.ar-EG.resx">
+      <DependentUpon>Form1.h</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Form1.pl-PL.resx">
+      <DependentUpon>Form1.h</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Form1.pt-PT.resx">
+      <DependentUpon>Form1.h</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Form1.resx">
+      <DependentUpon>Form1.h</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Form1.sr-SP-Latn.resx">
+      <DependentUpon>Form1.h</DependentUpon>
+      <Culture>sr-SP-Latn</Culture>
+      <WithCulture>true</WithCulture>
+    </EmbeddedResource>
+    <EmbeddedResource Include="fShutdown.ar-EG.resx">
+      <DependentUpon>fShutdown.h</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="fShutdown.pl-PL.resx">
+      <DependentUpon>fShutdown.h</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="fShutdown.pt-PT.resx">
+      <DependentUpon>fShutdown.h</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="fShutdown.resx">
+      <DependentUpon>fShutdown.h</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="fShutdown.sr-SP-Latn.resx">
+      <DependentUpon>fShutdown.h</DependentUpon>
+      <Culture>sr-SP-Latn</Culture>
+      <WithCulture>true</WithCulture>
+    </EmbeddedResource>
+    <EmbeddedResource Include="overwrite.ar-EG.resx">
+      <DependentUpon>overwrite.h</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="overwrite.pl-PL.resx">
+      <DependentUpon>overwrite.h</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="overwrite.pt-PT.resx">
+      <DependentUpon>overwrite.h</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="overwrite.resx">
+      <DependentUpon>overwrite.h</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="overwrite.sr-SP-Latn.resx">
+      <DependentUpon>overwrite.h</DependentUpon>
+      <Culture>sr-SP-Latn</Culture>
+      <WithCulture>true</WithCulture>
+    </EmbeddedResource>
+    <EmbeddedResource Include="strings.ar-EG.resx" />
+    <EmbeddedResource Include="strings.pl-PL.resx" />
+    <EmbeddedResource Include="strings.pt-PT.resx" />
+    <EmbeddedResource Include="strings.resx" />
+    <EmbeddedResource Include="strings.sr-SP-Latn.resx">
+      <Culture>sr-SP-Latn</Culture>
+      <WithCulture>true</WithCulture>
+    </EmbeddedResource>
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\aes\aes.vcxproj">
+      <Project>{5B40C5C1-9837-46F7-BD30-E72479894CE8}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\ziparchive\ZipArchive\ZipArchive.vcxproj">
+      <Project>{A51CF340-B0EA-4C9B-A2FA-4D7487692EF5}</Project>
+    </ProjectReference>
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+
+  <!-- Creates the native launcher (apphost) kgb2compressor.exe next to kgb2compressor.dll, using the apphost pack of the
+       current platform (win-x86 / win-x64). The .NET SDK does not do this for C++/CLI projects. -->
+  <Target Name="KgbCreateAppHost" AfterTargets="Link">
+    <PropertyGroup>
+      <KgbAppHostRid Condition="'$(Platform)' == 'x64'">win-x64</KgbAppHostRid>
+      <KgbAppHostRid Condition="'$(Platform)' != 'x64'">win-x86</KgbAppHostRid>
+    </PropertyGroup>
+    <CreateAppHost AppHostSourcePath="$(NetCoreTargetingPackRoot)\Microsoft.NETCore.App.Host.$(KgbAppHostRid)\$(BundledNETCoreAppPackageVersion)\runtimes\$(KgbAppHostRid)\native\apphost.exe"
+                   AppHostDestinationPath="$(OutDir)$(TargetName).exe"
+                   AppBinaryName="$(TargetName).dll"
+                   IntermediateAssembly="$(OutDir)$(TargetName).dll"
+                   WindowsGraphicalUserInterface="true" />
+  </Target>
+</Project>

@@ -1,48 +1,13 @@
-// stubDlg.h : header file
+// stubDlg.h : header file of the main dialog (plain Win32)
 //
 
 #pragma once
-#include "afxwin.h"
-#include "afxcmn.h"
 
+#include "resource.h"
 
-// CstubDlg dialog
-class CstubDlg : public CDialog
-{
-// Construction
-public:
-	CstubDlg(CWnd* pParent = NULL);	// standard constructor
+#define WM_KGB_CLOSE (WM_APP + 1)	// posted by the extracting thread when the dialog has to be closed
 
-// Dialog Data
-	enum { IDD = IDD_STUB_DIALOG };
+extern HWND g_hDlg;
 
-	protected:
-	virtual void DoDataExchange(CDataExchange* pDX);	// DDX/DDV support
-
-
-// Implementation
-protected:
-	HICON m_hIcon;
-
-	// Generated message map functions
-	virtual BOOL OnInitDialog();
-	afx_msg void OnPaint();
-	afx_msg HCURSOR OnQueryDragIcon();
-	DECLARE_MESSAGE_MAP()
-public:
-	afx_msg void OnBnClickedButton3();
-	CEdit eDestination;
-	CProgressCtrl pProgress;
-	afx_msg void OnBnClickedButton1();
-	afx_msg void OnBnClickedButton2();
-	afx_msg void onButtonExtract();
-	//DWORD WINAPI stats(LPVOID);
-	//DWORD WINAPI wait(LPVOID);
-	CStatic fExtract;
-	CButton bCancel;
-	CButton bExtract;
-	CButton bBrowse;
-};
-
-CstubDlg dlg;
+INT_PTR CALLBACK StubDlgProc(HWND hDlg, UINT message, WPARAM wParam, LPARAM lParam);
 DWORD WINAPI extract(LPVOID lpParam);

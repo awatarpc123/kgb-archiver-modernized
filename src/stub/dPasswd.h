@@ -1,27 +1,6 @@
 #pragma once
-#include "afxwin.h"
 
-
-// dPasswd dialog
-
-class dPasswd : public CDialog
-{
-	DECLARE_DYNAMIC(dPasswd)
-
-public:
-	dPasswd(CWnd* pParent = NULL);   // standard constructor
-	virtual ~dPasswd();
-
-// Dialog Data
-	enum { IDD = IDD_DIALOG_PASSWD };
-
-protected:
-	virtual void DoDataExchange(CDataExchange* pDX);    // DDX/DDV support
-
-	DECLARE_MESSAGE_MAP()
-public:
-	CEdit ePasswd;
-	wchar_t passwd[32];
-	afx_msg void OnBnClickedButton1();
-	afx_msg void OnBnClickedButton2();
-};
+// Shows the "password protected archive" dialog.
+// out must have room for 33 characters (32 character password + terminator).
+// Returns true when the user pressed OK.
+bool askPassword(HWND owner, wchar_t *out);

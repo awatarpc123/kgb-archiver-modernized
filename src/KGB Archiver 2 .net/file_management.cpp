@@ -105,7 +105,7 @@ namespace KGBArchiver2net{
 
 	void FillDir(ListView^ lFiles, wstring dir=L""){
 		struct _wfinddatai64_t c_file;
-		long hFile;
+		intptr_t hFile;
 		wstring arch_name;
 		//int dirTreeIdx;
 		wstring tmp,tmp2;
@@ -386,7 +386,7 @@ namespace KGBArchiver2net{
 
 	void _FillTree(System::Windows::Forms::TreeNode ^tn, bool recurrency = 1){
 		struct _wfinddatai64_t c_file;
-		long hFile;
+		intptr_t hFile;
 
 		tn->Nodes->Clear();
 		
@@ -639,7 +639,7 @@ namespace KGBArchiver2net{
 		wstring tmp;
 		vector<wstring>dirs;
 		int err;
-		long hFile;
+		intptr_t hFile;
 		struct _wfinddatai64_t c_file;
 
 		
@@ -694,6 +694,6 @@ namespace KGBArchiver2net{
 			_wipe(filename, del);
 		}
 
-		//return 0;
+		return 0;
 	}
 }

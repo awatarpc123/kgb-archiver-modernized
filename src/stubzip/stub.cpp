@@ -1,78 +1,25 @@
-// stub.cpp : Defines the class behaviors for the application.
+// stub.cpp : entry point of the self extracting stub (plain Win32 port of the former MFC application)
 //
 
 #include "stdafx.h"
 #include "stub.h"
 #include "stubDlg.h"
 
-#ifdef _DEBUG
-#define new DEBUG_NEW
-#endif
-
-
-// CstubApp
-
-BEGIN_MESSAGE_MAP(CstubApp, CWinApp)
-	ON_COMMAND(ID_HELP, &CWinApp::OnHelp)
-END_MESSAGE_MAP()
-
-
-// CstubApp construction
-
-CstubApp::CstubApp()
+int APIENTRY wWinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPWSTR lpCmdLine, int nCmdShow)
 {
-	// TODO: add construction code here,
-	// Place all significant initialization in InitInstance
-}
-
-
-// The one and only CstubApp object
-
-CstubApp theApp;
-
-
-// CstubApp initialization
-
-BOOL CstubApp::InitInstance()
-{
-	// InitCommonControlsEx() is required on Windows XP if an application
-	// manifest specifies use of ComCtl32.dll version 6 or later to enable
-	// visual styles.  Otherwise, any window creation will fail.
+	// InitCommonControlsEx() is required to enable visual styles (comctl32 v6, see manifest in stdafx.h)
 	INITCOMMONCONTROLSEX InitCtrls;
 	InitCtrls.dwSize = sizeof(InitCtrls);
-	// Set this to include all the common control classes you want to use
-	// in your application.
 	InitCtrls.dwICC = ICC_WIN95_CLASSES;
 	InitCommonControlsEx(&InitCtrls);
 
-	CWinApp::InitInstance();
+	// the new style folder browser (BIF_USENEWUI) needs COM on the UI thread
+	OleInitialize(NULL);
 
-	// Standard initialization
-	// If you are not using these features and wish to reduce the size
-	// of your final executable, you should remove from the following
-	// the specific initialization routines you do not need
-	// Change the registry key under which our settings are stored
-	// TODO: You should modify this string to be something appropriate
-	// such as the name of your company or organization
-	//SetRegistryKey(_T("Local AppWizard-Generated Applications"));
+	// the extracting thread waits until the user presses "Extract"
+	::CreateThread(NULL, 0, &extract, NULL, 0, NULL);
+	DialogBoxParamW(hInstance, MAKEINTRESOURCEW(IDD_STUB_DIALOG), NULL, StubDlgProc, 0);
 
-	::CreateThread(NULL, NULL, &extract, NULL, NULL, NULL);
-	dlg.DoModal();
-
-	/*m_pMainWnd = &dlg;
-	INT_PTR nResponse = dlg.DoModal();
-	if (nResponse == IDOK)
-	{
-		// TODO: Place code here to handle when the dialog is
-		//  dismissed with OK
-	}
-	else if (nResponse == IDCANCEL)
-	{
-		// TODO: Place code here to handle when the dialog is
-		//  dismissed with Cancel
-	}*/
-
-	// Since the dialog has been closed, return FALSE so that we exit the
-	//  application, rather than start the application's message pump.
-	return FALSE;
+	OleUninitialize();
+	return 0;
 }

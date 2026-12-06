@@ -473,6 +473,8 @@ template <class T> inline int size(const T& t) {return t.size();}
 typedef unsigned char U8;
 typedef unsigned short U16;
 typedef unsigned long U32;
+#include <stddef.h>
+#include <stdint.h>
 
 // Fail if out of memory
 void handler() {
@@ -497,7 +499,7 @@ public:
     assert(sizeof(U16)==2);
     assert(sizeof(U32)==4);
     assert(sizeof(int)==4);
-    assert(sizeof(char*)==sizeof(unsigned long));
+    //64-bit: pointers are wider than unsigned long, alignment below uses uintptr_t
   }
   clock_t start_time() const {return start;}  // When the program started
 } programChecker;
@@ -1011,7 +1013,7 @@ Hashtable<T>::Hashtable(U32 n): N(n-4) {
   if (!p)
     handler();
   memset(p, 0, (16<<N)+64);
-  char *q=(char*)((unsigned long)(p+63)&-64);  // Aligned
+  char *q=(char*)(((uintptr_t)(p+63))&~(uintptr_t)63);  // Aligned (uintptr_t: pointers are 64 bit on x64)
   if (q>=p && q<p+64)  // Portability check
     p=q;
   table=(HashElement*)p;

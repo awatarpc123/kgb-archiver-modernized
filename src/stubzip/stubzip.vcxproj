@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|Win32"><Configuration>Debug</Configuration><Platform>Win32</Platform></ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|x64"><Configuration>Debug</Configuration><Platform>x64</Platform></ProjectConfiguration>
+    <ProjectConfiguration Include="Release|Win32"><Configuration>Release</Configuration><Platform>Win32</Platform></ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64"><Configuration>Release</Configuration><Platform>x64</Platform></ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>18.0</VCProjectVersion>
+    <ProjectGuid>{4966D0AB-2DA1-4A8C-B8FD-86D57421D286}</ProjectGuid>
+    <RootNamespace>stubzip</RootNamespace>
+    <Keyword>Win32Proj</Keyword>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+    <!-- self extracting ZIP stub: no runtime DLL dependency -->
+    <StaticCrt>true</StaticCrt>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <PlatformToolset>v145</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+    <UseDebugLibraries Condition="'$(Configuration)' == 'Debug'">true</UseDebugLibraries>
+    <UseDebugLibraries Condition="'$(Configuration)' != 'Debug'">false</UseDebugLibraries>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <Import Project="$(MSBuildThisFileDirectory)..\kgb.cpp.props" />
+  <PropertyGroup>
+    <KgbVariant>_mt</KgbVariant>
+    <IntDir>$(KgbObjRoot)$(MSBuildProjectName)\</IntDir>
+    <TargetName>stubzip</TargetName>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <PreprocessorDefinitions>_WINDOWS;SFX;STUBZIP;Z_PREFIX;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <Link>
+      <SubSystem>Windows</SubSystem>
+    </Link>
+    <Manifest>
+      <EnableDpiAwareness>PerMonitorHighDPIAware</EnableDpiAwareness>
+    </Manifest>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="dPasswd.cpp" />
+    <ClCompile Include="stub.cpp" />
+    <ClCompile Include="stubDlg.cpp" />
+    <ClInclude Include="dPasswd.h" />
+    <ClInclude Include="resource.h" />
+    <ClInclude Include="stdafx.h" />
+    <ClInclude Include="stub.h" />
+    <ClInclude Include="stubDlg.h" />
+    <ClInclude Include="..\compress.cpp" />
+    <ClInclude Include="..\home.cpp" />
+    <ResourceCompile Include="stub.rc" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\aes\aes.vcxproj">
+      <Project>{5B40C5C1-9837-46F7-BD30-E72479894CE8}</Project>
+      <AdditionalProperties>StaticCrt=true</AdditionalProperties>
+    </ProjectReference>
+    <ProjectReference Include="..\ziparchive\ZipArchive\ZipArchive.vcxproj">
+      <Project>{A51CF340-B0EA-4C9B-A2FA-4D7487692EF5}</Project>
+      <AdditionalProperties>StaticCrt=true</AdditionalProperties>
+    </ProjectReference>
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

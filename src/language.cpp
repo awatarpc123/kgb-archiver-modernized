@@ -1,5 +1,5 @@
 
-#include <stdafx.h>
+#include "language.h"
 
 #ifndef _kgb2compressor
 namespace KGBArchiver2net{
@@ -40,7 +40,7 @@ namespace kgb2compressor{
 				//MessageBox::Show(dirs[i]->Name);
 				result->Add(CultureInfo::GetCultureInfo(dirs[i]->Name));
 			}catch(Exception ^/*e*/){
-				//Windows::Forms::MessageBox::Show(e->ToString());
+				//System::Windows::Forms::MessageBox::Show(e->ToString());
 			}
 		}
 

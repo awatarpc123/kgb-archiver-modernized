@@ -1,19 +1,7 @@
 #pragma once
 
-#include <vector>
-#include <string.h>
-#include <windows.h>
-#include <stdio.h>
-#include <io.h>
-#include <malloc.h>
-#include <math.h>
-#include <algorithm>
-#include <time.h>
-#include "home.cpp"
-#include "aes/AES.h"
-
-using namespace std;
-
+//The SFX stubs compile one paqN source into the stub. It has to come before any C++ standard header: paq5/paq6 rename
+//the std::hash of the headers they include (#define hash ___hash) and would clash with a std::hash declared earlier.
 #ifdef SFX
 	#ifdef SFX_0
 		#include "../paq0/paq0.cpp"
@@ -41,6 +29,33 @@ using namespace std;
 	#endif
 #endif /*KGB_SFX*/
 
+#include <vector>
+#include <string.h>
+#include <windows.h>
+#include <stdio.h>
+#include <io.h>
+#include <malloc.h>
+#include <math.h>
+#include <algorithm>
+#include <time.h>
+#include <stdint.h>
+#include <stddef.h>
+#include <stdlib.h>
+#include <string>
+#include "home.cpp"
+#include "aes/AES.h"
+
+
+//the paqN sources above must not see "using namespace std" (their own hash() would clash with std::hash)
+using namespace std;
+
+#if defined(SFX) && defined(STUBZIP)
+//the self extracting ZIP stub has no paq compressor compiled in (it never extracts KGB archives), but compress.cpp
+//still refers to the embedded decompressor
+static void kgbdecompress(FILE *, char *, unsigned __int64){}
+static void setMode(char){}
+#endif
+
 
 #define ARCHIVE_VERSION 2
 
@@ -65,7 +80,71 @@ using namespace std;
 #define KGB_ERROR_WRONG_PASSWORD -2
 #define KGB_ERROR_SFX_NOT_FOUND -3
 
-#define CHECKSUM_MOD 9223372036854780000 /*DO NOT CHANGE IT, NEVER*/
+#define CHECKSUM_MOD 9223372036854780000ULL /*DO NOT CHANGE IT, NEVER*/
+
+/*
+ * ON-DISK ARCHIVE FORMAT (version 2) - must stay byte-compatible with the original 2008 x86 build.
+ *
+ *   wchar_t[4]  "KGB2" (UTF-16LE, 8 bytes)
+ *   uint8_t     encryption enabled
+ *   int8_t      algorithm
+ *   int8_t      algorithm mode
+ *   uint32_t    number of files
+ *   for each file:
+ *       uint32_t  size of the entry that follows (always 560)
+ *       KgbDiskFileEntry (560 bytes, identical to the 64-bit-time _wfinddatai64_t of the x86 build)
+ *       uint64_t  checksum of the file
+ *   [uint64_t   checksum of the encrypted stream - only when encryption is enabled]
+ *   compressed data
+ *
+ * Nothing in this block may depend on the pointer size of the build (no size_t, long, bool, ...).
+ */
+#pragma pack(push, 8)
+struct KgbDiskFileEntry{
+	uint32_t attrib;
+	uint32_t reserved;	//alignment padding of the original struct, written as 0
+	int64_t  time_create;
+	int64_t  time_access;
+	int64_t  time_write;
+	int64_t  size;
+	wchar_t  name[260];	//0-terminated, rest zeroed
+};
+#pragma pack(pop)
+
+static_assert(sizeof(wchar_t) == 2, "on-disk format needs 16-bit wchar_t");
+static_assert(sizeof(KgbDiskFileEntry) == 560, "on-disk file entry must be 560 bytes");
+static_assert(offsetof(KgbDiskFileEntry, time_create) == 8, "on-disk file entry layout");
+static_assert(offsetof(KgbDiskFileEntry, size) == 32, "on-disk file entry layout");
+static_assert(offsetof(KgbDiskFileEntry, name) == 40, "on-disk file entry layout");
+static_assert(sizeof(_wfinddatai64_t) == sizeof(KgbDiskFileEntry), "unexpected _wfinddatai64_t layout");
+static_assert(sizeof(((_wfinddatai64_t*)0)->time_create) == 8, "64-bit time_t expected");
+static_assert(sizeof(((_wfinddatai64_t*)0)->size) == 8, "64-bit file size expected");
+
+#define KGB_DISK_ENTRY_SIZE ((uint32_t)sizeof(KgbDiskFileEntry))
+#define KGB_MAX_NAME_CHARS 259 /*name field is 260 wchar_t including terminator*/
+
+inline void kgbEntryToDisk(const _wfinddatai64_t &f, KgbDiskFileEntry &d){
+	memset(&d, 0, sizeof(d));
+	d.attrib = (uint32_t)f.attrib;
+	d.time_create = (int64_t)f.time_create;
+	d.time_access = (int64_t)f.time_access;
+	d.time_write = (int64_t)f.time_write;
+	d.size = (int64_t)f.size;
+	for(int i=0;i<KGB_MAX_NAME_CHARS && f.name[i] != L'\0';i++)
+		d.name[i] = f.name[i];
+}
+
+inline void kgbEntryFromDisk(const KgbDiskFileEntry &d, _wfinddatai64_t &f){
+	memset(&f, 0, sizeof(f));
+	f.attrib = (unsigned)d.attrib;
+	f.time_create = (__time64_t)d.time_create;
+	f.time_access = (__time64_t)d.time_access;
+	f.time_write = (__time64_t)d.time_write;
+	f.size = (__int64)d.size;
+	for(int i=0;i<KGB_MAX_NAME_CHARS && d.name[i] != L'\0';i++)
+		f.name[i] = d.name[i];
+	f.name[KGB_MAX_NAME_CHARS] = L'\0';
+}
 
  void UnixTimeToFileTime(__time64_t t, LPFILETIME pft)
    {
@@ -113,29 +192,33 @@ struct compressInfo{
 
 	int insertFile(wstring filename){
 		struct _wfinddatai64_t c_file;
-		long hFile;
+		intptr_t hFile;
 
 		if((hFile = _wfindfirsti64(filename.c_str(), &c_file)) == -1L){
 			return GetLastError();
 		}else{
 			files.push_back(c_file);
+			_findclose(hFile);
 		}
 
 		return 0;
 	}
 
+	//returns 0 or the last error (ERROR_FILENAME_EXCED_RANGE if some path did not fit in the 259 characters
+	//the archive format allows for a file name - such files are skipped)
 	int insertDir(wstring dir){
 		vector<wstring>dirs;
 		struct _wfinddatai64_t c_file;
-		long hFile;
+		intptr_t hFile;
 		wstring tmp;
+		int result = 0;
 
 		/*if(SetCurrentDirectory(dir.c_str()) == 0)
 			return GetLastError();*/
 
 		dirs.push_back(dir);
 
-		for(int i=0;i<dirs.size();i++){
+		for(size_t i=0;i<dirs.size();i++){
 			tmp = dirs[i] + L"\\*.*";
 
 			if((hFile = _wfindfirsti64(tmp.c_str(), &c_file)) == -1L){
@@ -146,7 +229,11 @@ struct compressInfo{
 					if(/*(c_file.name[0] == L'.' && c_file.name[1] == L'.') || */c_file.name[0] == L'.'/* && c_file.name[1] != L'.'*/)
 						continue;
 					tmp = dirs[i] + L"\\" + c_file.name;
-					wcscpy(c_file.name, tmp.c_str());
+					if(tmp.length() > KGB_MAX_NAME_CHARS){
+						result = ERROR_FILENAME_EXCED_RANGE;
+						continue;
+					}
+					wcscpy_s(c_file.name, sizeof(c_file.name)/sizeof(*c_file.name), tmp.c_str());
 
 					if(c_file.attrib & _A_SUBDIR){
 						dirs.push_back(c_file.name);
@@ -156,11 +243,10 @@ struct compressInfo{
 
 				}while(_wfindnexti64(hFile, &c_file) == 0);
 
+				_findclose(hFile);
 			}
-
-			_findclose(hFile);
 		}
-		return 0;
+		return result;
 	}
 };
 
@@ -316,14 +402,14 @@ DWORD WINAPI createArchive(LPVOID lpParam){
 	compressInfo *_cmsi = (compressInfo*)lpParam;
 	compressInfo cmsi = *_cmsi;
 
-	wchar_t textBuffer[256];
+	wstring textBuffer; //paths can be longer than MAX_PATH - do not use fixed buffers
 
 	//MessageBox(0, cmsi.archiveName.c_str(), L"", 0);
 	compressDLL compressFunc;
 	setModeDLL setModeFunc;
 	FILE *archive;
-	char rbuffer[READ_BUFF_SIZE];
-	char wbuffer[WRITE_BUFF_SIZE];
+	char rbuffer[READ_BUFF_SIZE] = {0};
+	char wbuffer[WRITE_BUFF_SIZE] = {0};
 	__int64 size;
 	unsigned __int64 headerOffset;
 	unsigned __int64 archiveSize;
@@ -332,24 +418,33 @@ DWORD WINAPI createArchive(LPVOID lpParam){
 		return GetLastError();
 	//System::Windows::Forms::MessageBox::Show("");
 
-	wsprintf(textBuffer, L"%wspaq%d.dll", getHome().c_str(), cmsi.algorithm);
-	HMODULE DLL = LoadLibrary(textBuffer);
+	textBuffer = getHome() + L"paq" + to_wstring((int)cmsi.algorithm) + L".dll";
+	HMODULE DLL = LoadLibraryW(textBuffer.c_str());
 	if(DLL == NULL)
 		return GetLastError();
 
 	compressFunc = (compressDLL)GetProcAddress(DLL, "kgbcompress");
-	if(compressFunc == NULL)
-		return GetLastError();
+	if(compressFunc == NULL){
+		DWORD err = GetLastError();
+		FreeLibrary(DLL);
+		return err;
+	}
 
 	setModeFunc = (setModeDLL)GetProcAddress(DLL, "setMode");
-	if(setModeFunc == NULL)
-		return GetLastError();
+	if(setModeFunc == NULL){
+		DWORD err = GetLastError();
+		FreeLibrary(DLL);
+		return err;
+	}
 
 	setModeFunc(cmsi.algoMode);
 
 	archive = _wfopen(cmsi.archiveName.c_str(), L"w+b");
-	if(archive == NULL)
-		return GetLastError();
+	if(archive == NULL){
+		DWORD err = GetLastError();
+		FreeLibrary(DLL);
+		return err;
+	}
 	
 	//SFX
 	if(cmsi.sfx){
@@ -372,9 +467,9 @@ DWORD WINAPI createArchive(LPVOID lpParam){
 
 		fwrite("KGBSFXST", 1, 8, archive);*/
 		
-		wsprintf(textBuffer, L"%sstub%d.exe", getHome().c_str(), cmsi.algorithm);
+		textBuffer = getHome() + L"stub" + to_wstring((int)cmsi.algorithm) + L".exe";
 
-		FILE *sfx = _wfopen(textBuffer, L"rb");
+		FILE *sfx = _wfopen(textBuffer.c_str(), L"rb");
 		if(sfx == NULL){
 			fclose(archive);
 			FreeLibrary(DLL);
@@ -419,22 +514,35 @@ DWORD WINAPI createArchive(LPVOID lpParam){
 	setvbuf(archive, wbuffer, _IOFBF, WRITE_BUFF_SIZE);
 
 	//write header of archive
-	fwprintf(archive, L"KGB%d", ARCHIVE_VERSION);
-	fwrite(&cmsi.encryption.enabled, sizeof(cmsi.encryption.enabled), 1, archive);
-	fwrite(&cmsi.algorithm, sizeof(cmsi.algorithm), 1, archive);
-	fwrite(&cmsi.algoMode, sizeof(cmsi.algoMode), 1, archive);
-	size_t tmpSize;
-	unsigned long count = cmsi.files.size();
+	{
+		//"KGB2" as UTF-16LE (the original wrote it with fwprintf to a binary stream)
+		const unsigned char magic[8] = {'K', 0, 'G', 0, 'B', 0, (unsigned char)('0'+ARCHIVE_VERSION), 0};
+		fwrite(magic, 1, sizeof(magic), archive);
+	}
+	{
+		uint8_t enabled = cmsi.encryption.enabled ? 1 : 0;
+		int8_t algorithm = (int8_t)cmsi.algorithm;
+		int8_t algoMode = (int8_t)cmsi.algoMode;
+		fwrite(&enabled, sizeof(enabled), 1, archive);
+		fwrite(&algorithm, sizeof(algorithm), 1, archive);
+		fwrite(&algoMode, sizeof(algoMode), 1, archive);
+	}
+	uint32_t count = (uint32_t)cmsi.files.size();
 	fwrite(&count, sizeof(count), 1, archive);
-	for(unsigned __int64 i=0;i<cmsi.files.size();i++){
-		tmpSize = sizeof(cmsi.files[i]);
+	for(size_t i=0;i<cmsi.files.size();i++){
+		uint32_t tmpSize = KGB_DISK_ENTRY_SIZE; //was size_t in the original source, 4 bytes on x86
+		KgbDiskFileEntry diskEntry;
+		uint64_t fileChecksum = cmsi.checksums[i];
+		kgbEntryToDisk(cmsi.files[i], diskEntry);
 		fwrite(&tmpSize, sizeof(tmpSize), 1, archive);
-		fwrite(&cmsi.files[i], tmpSize, 1, archive);
-		fwrite(&cmsi.checksums[i], sizeof(cmsi.checksums[i]), 1, archive);
+		fwrite(&diskEntry, sizeof(diskEntry), 1, archive);
+		fwrite(&fileChecksum, sizeof(fileChecksum), 1, archive);
 	}
 
-	if(cmsi.encryption.enabled)
-		fwrite(&cmsi.encryption.checksum, sizeof(cmsi.encryption.checksum), 1, archive);
+	if(cmsi.encryption.enabled){
+		uint64_t encChecksum = cmsi.encryption.checksum;
+		fwrite(&encChecksum, sizeof(encChecksum), 1, archive);
+	}
 
 	//printf(" --> %d <-- \n", ftell(archive));
 	headerOffset = _ftelli64(archive);
@@ -478,6 +586,12 @@ DWORD WINAPI createArchive(LPVOID lpParam){
 
 		while(_ftelli64(archive) < archiveSize){
 			size = fread(rbuffer, sizeof(*rbuffer), READ_BUFF_SIZE, archive);
+			//The last block is padded to the AES block size. The original left stale bytes of the previous chunk in the padding.
+			//The decoders read a few bytes past the end of the stream, where a plain archive has EOF, and the arithmetic decoder
+			//can decode the last symbols wrongly when it gets garbage instead. So pad with what each decoder sees at EOF:
+			//0 for paq1-paq6 and 255 for paq7 (verified experimentally for every algorithm). (Only the formerly undefined padding bytes change, not the format.)
+			if(size%AES_BLOCK_SIZE != 0)
+				memset(rbuffer+size, (cmsi.algorithm == ALGO_PAQ7) ? 0xFF : 0x00, AES_BLOCK_SIZE-size%AES_BLOCK_SIZE);
 
 			aes.Encrypt((unsigned char*)rbuffer, (unsigned char*)wbuffer, (size%AES_BLOCK_SIZE==0 ? (size>>AES_BLOCK_SIZE_POWER) : (size>>AES_BLOCK_SIZE_POWER)+1), AES::BlockMode::ECB);
 			//printf("size: %lld blocksize: %d blocks: %lld\n", size, AES_BLOCK_SIZE, (size%AES_BLOCK_SIZE==0 ? size/AES_BLOCK_SIZE : size/AES_BLOCK_SIZE+1));
@@ -502,47 +616,68 @@ DWORD WINAPI createArchive(LPVOID lpParam){
 
 #endif //SFX
 
-void readHeader(FILE *archive, compressInfo *cmsi, int version=ARCHIVE_VERSION){
+//reads the header of the archive; the stream must be positioned just after the "KGB2" signature.
+//If ok is not NULL it receives false when the header is truncated/corrupted.
+void readHeader(FILE *archive, compressInfo *cmsi, int version=ARCHIVE_VERSION, bool *ok=NULL){
 	cmsi->version = version;
+	if(ok)
+		*ok = true;
 	if(version == ARCHIVE_VERSION){
-		unsigned long count;
-		size_t tmpSize;
-		_wfinddatai64_t *fh;
-		unsigned __int64 checksum;
+		uint8_t enabled = 0;
+		int8_t algorithm = 0, algoMode = 0;
+		uint32_t count = 0;
+		bool good = true;
 
-		fread(&cmsi->encryption.enabled, sizeof(cmsi->encryption.enabled), 1, archive);
-		fread(&cmsi->algorithm, sizeof(cmsi->algorithm), 1, archive);
-		fread(&cmsi->algoMode, sizeof(cmsi->algoMode), 1, archive);
+		good = good && fread(&enabled, sizeof(enabled), 1, archive) == 1;
+		good = good && fread(&algorithm, sizeof(algorithm), 1, archive) == 1;
+		good = good && fread(&algoMode, sizeof(algoMode), 1, archive) == 1;
+		good = good && fread(&count, sizeof(count), 1, archive) == 1;
 
-		fread(&count, sizeof(count), 1, archive);
+		cmsi->encryption.enabled = (enabled != 0);
+		cmsi->algorithm = algorithm;
+		cmsi->algoMode = algoMode;
 
 		cmsi->files.clear();
 		cmsi->checksums.clear();
-		for(unsigned long i=0;i<count;i++){
-			fread(&tmpSize, sizeof(tmpSize), 1, archive);
-			fh = (_wfinddatai64_t*)malloc(tmpSize);
-			/*wchar_t xx[30];
-			_swprintf(xx, L"%d", tmpSize);
-			MessageBox(0, xx, L"", 0);*/
-			if(fh == NULL){
-				SetLastError(ERROR_OUTOFMEMORY);
-				return;
-			}
-			fread(fh, tmpSize, 1, archive);
-			cmsi->files.push_back(*fh);
-			free(fh);
-			fread(&checksum, sizeof(checksum), 1, archive);
+		for(uint32_t i=0;good && i<count;i++){
+			uint32_t tmpSize = 0;
+			KgbDiskFileEntry diskEntry;
+			_wfinddatai64_t entry;
+			uint64_t checksum = 0;
+
+			good = fread(&tmpSize, sizeof(tmpSize), 1, archive) == 1;
+			//the entry must at least contain everything up to the first character of the name
+			if(!good || tmpSize < offsetof(KgbDiskFileEntry, name) + sizeof(wchar_t))
+				{good = false; break;}
+
+			memset(&diskEntry, 0, sizeof(diskEntry));
+			uint32_t toRead = tmpSize < sizeof(diskEntry) ? tmpSize : (uint32_t)sizeof(diskEntry);
+			if(fread(&diskEntry, 1, toRead, archive) != toRead)
+				{good = false; break;}
+			if(tmpSize > toRead && _fseeki64(archive, (__int64)(tmpSize-toRead), SEEK_CUR) != 0)
+				{good = false; break;}
+
+			kgbEntryFromDisk(diskEntry, entry);
+			cmsi->files.push_back(entry);
+
+			good = fread(&checksum, sizeof(checksum), 1, archive) == 1;
 			cmsi->checksums.push_back(checksum);
 		}
 
-		if(cmsi->encryption.enabled)
-			fread(&cmsi->encryption.checksum, sizeof(cmsi->encryption.checksum), 1, archive);//cmsi->encryption.checksum = 0;
+		if(good && cmsi->encryption.enabled){
+			uint64_t encChecksum = 0;
+			good = fread(&encChecksum, sizeof(encChecksum), 1, archive) == 1;
+			cmsi->encryption.checksum = encChecksum;
+		}
 
 		cmsi->offset = _ftelli64(archive);
+		if(!good && ok)
+			*ok = false;
 	}else if(version == 1){
 		cmsi->algorithm = ALGO_PAQ6;
 
 		_wfinddatai64_t fh;
+		memset(&fh, 0, sizeof(fh));
 
 		_fseeki64(archive, 0, SEEK_SET);
 
@@ -595,9 +730,10 @@ void readHeader(FILE *archive, compressInfo *cmsi, int version=ARCHIVE_VERSION){
 }
 
 int readHeader(wstring filename, compressInfo *cmsi){
-	wchar_t textBuffer[256];
+	wchar_t textBuffer[256] = {0}; //read buffer (512 bytes), not a path
 	char	*charBuffer;
-	
+	bool headerOk = true;
+
 	//compressInfo cmsi;
 	FILE *archive = _wfopen(filename.c_str(), L"rb");
 	if(archive == NULL)
@@ -609,32 +745,33 @@ int readHeader(wstring filename, compressInfo *cmsi){
 	charBuffer = (char*)textBuffer;
 
 	if(textBuffer[0] == L'K' && textBuffer[1] == L'G' && textBuffer[2] == L'B' && textBuffer[3] == (L'0'+ARCHIVE_VERSION)){
-		readHeader(archive, cmsi, 2);
+		readHeader(archive, cmsi, 2, &headerOk);
 		fclose(archive);
-		if(GetLastError() == ERROR_OUTOFMEMORY)
-			return GetLastError();
-		return NULL;
+		if(!headerOk)
+			return KGB_ERROR_BROKEN_ARCHIVE;
+		return 0;
 	}else if(charBuffer[0] == 'K' && charBuffer[1] == 'G' && charBuffer[2] == 'B' && charBuffer[3] == '_'){
 		readHeader(archive, cmsi, 1);
 		fclose(archive);
 		return NULL;
 	}else if(charBuffer[0] == 0x4D && charBuffer[1] == 0x5A){ //sfx archive
 		_fseeki64(archive, 0, SEEK_SET);
-		for(unsigned __int64 i=1;fread(textBuffer, sizeof(*textBuffer), sizeof(textBuffer)/sizeof(*textBuffer), archive) && i <= 500 /*look for header only in first 200KB*/;i++){
+		for(unsigned __int64 i=1;fread(textBuffer, sizeof(*textBuffer), sizeof(textBuffer)/sizeof(*textBuffer), archive) && i <= 16384 /*look for the header only in the first 8MB: the stubs linked with the static CRT are bigger than the 250KB limit of the original*/;i++){
 			
 			if(textBuffer[0] == L'K' && textBuffer[1] == L'G' && textBuffer[2] == L'B' && textBuffer[3] == (L'0'+ARCHIVE_VERSION)){
 				cmsi->sfx = true;
 				
-				_fseeki64(archive, -504/*-sizeof(*textBuffer)*252*/, SEEK_CUR);
-				
-				readHeader(archive, cmsi, 2);
-				fclose(archive);
-				if(GetLastError() == ERROR_OUTOFMEMORY)
-					return GetLastError();
-				return NULL;
+					_fseeki64(archive, -504/*-sizeof(*textBuffer)*252*/, SEEK_CUR);
+
+					readHeader(archive, cmsi, 2, &headerOk);
+					fclose(archive);
+					if(!headerOk)
+						return KGB_ERROR_BROKEN_ARCHIVE;
+					return 0;
+				}
 			}
-		}
-		return KGB_ERROR_BROKEN_ARCHIVE;
+			fclose(archive);
+			return KGB_ERROR_BROKEN_ARCHIVE;
 	}/*else
 		SetLastError(KGB_ERROR_BROKEN_ARCHIVE);//wprintf(L"Broken archive!");*/
 
@@ -643,7 +780,7 @@ int readHeader(wstring filename, compressInfo *cmsi){
 }
 
 int makeDirs(compressInfo &cmsi){
-	wchar_t tmp[1024];
+	wchar_t tmp[KGB_MAX_NAME_CHARS+1]; //names are at most 259 characters in the archive format
 	int err;
 	for(unsigned __int64 i=0;i<cmsi.files.size();i++){
 		//tmp = cmsi.files[i].name;
@@ -682,7 +819,7 @@ bool overwriteFile(_wfinddatai64_t *file){
 	if(overwriteMode == OVERWRITE_ALL || overwriteMode == OVERWRITE_NEVER)
 		return overwriteMode;
 	
-	Windows::Forms::DialogResult tmp;
+	System::Windows::Forms::DialogResult tmp;
 	overwrite ^fOverwrite = gcnew overwrite();
 	IO::FileInfo ^fi = gcnew IO::FileInfo(gcnew String(file->name));
 	SHFILEINFO shfi;
@@ -721,12 +858,13 @@ DWORD WINAPI extractArchive(LPVOID lpParam){
 	/*needs at least archive name and password*/
 	compressInfo *_cmsi = (compressInfo*)lpParam;
 	compressInfo cmsi = *_cmsi;
-	
-	wchar_t textBuffer[256];
-	char	*charBuffer;
 
-	char rbuffer[READ_BUFF_SIZE];
-	char wbuffer[WRITE_BUFF_SIZE];
+	wstring textBuffer; //paths can be longer than MAX_PATH - do not use fixed buffers
+	wchar_t tempDirBuffer[MAX_PATH+2];
+	wchar_t tempFileBuffer[MAX_PATH+2];
+
+	char rbuffer[READ_BUFF_SIZE] = {0};
+	char wbuffer[WRITE_BUFF_SIZE] = {0};
 	HMODULE DLL;
 	decompressDLL decompressFunc;
 	setModeDLL setModeFunc;
@@ -735,7 +873,11 @@ DWORD WINAPI extractArchive(LPVOID lpParam){
 	
 //MessageBox(0, L"1", L"", 0);
 
-	readHeader(cmsi.archiveName, &cmsi);
+	{
+		int headerError = readHeader(cmsi.archiveName, &cmsi);
+		if(headerError != 0)
+			return headerError;
+	}
 	compressStatus.init(cmsi);
 
 	FILE *archive = _wfopen(cmsi.archiveName.c_str(), L"rb");
@@ -762,8 +904,8 @@ DWORD WINAPI extractArchive(LPVOID lpParam){
 		//for(int i=0;i<cmsi.files.size();i++)
 		//	printf("\n ->> %s: %lld\n", cmsi.files[i].name, cmsi.files[i].size);
 
-		wsprintf(textBuffer, L"%wspaq6.dll", getHome().c_str());
-		DLL = LoadLibrary(textBuffer);
+		textBuffer = getHome() + L"paq6.dll";
+		DLL = LoadLibraryW(textBuffer.c_str());
 
 		if(DLL == NULL){
 			fclose(archive);
@@ -834,7 +976,8 @@ DWORD WINAPI extractArchive(LPVOID lpParam){
 			FILE *fout = _wfopen(cmsi.files[i].name, L"wb");
 			if(!fout)
 				compressStatus.filename = L"\3";
-			setvbuf(fout, wbuffer, _IOFBF, WRITE_BUFF_SIZE);		
+			else
+				setvbuf(fout, wbuffer, _IOFBF, WRITE_BUFF_SIZE);
 
 			for(tmpBuffSize = 0;tmpBuffSize < cmsi.files[i].size;tmpBuffSize += READ_BUFF_SIZE){
 				tmpBuffSize2=(cmsi.files[i].size-tmpBuffSize > READ_BUFF_SIZE ? READ_BUFF_SIZE : cmsi.files[i].size-tmpBuffSize);
@@ -842,12 +985,14 @@ DWORD WINAPI extractArchive(LPVOID lpParam){
 
 				decompressFunc(archive, rbuffer, tmpBuffSize2);
 
-				fwrite(rbuffer, sizeof(*rbuffer), tmpBuffSize2, fout);
+				if(fout)
+					fwrite(rbuffer, sizeof(*rbuffer), tmpBuffSize2, fout);
 				compressStatus.done_cur += tmpBuffSize2;
 				compressStatus.done_all += tmpBuffSize2;
 			}
 
-			fclose(fout);
+			if(fout)
+				fclose(fout);
 #endif //_kgb2compressor
 		}
 		
@@ -871,13 +1016,13 @@ DWORD WINAPI extractArchive(LPVOID lpParam){
 
 		//compressStatus.init(cmsi);
 #ifndef SFX
-		wsprintf(textBuffer, L"%wspaq%d.dll", getHome().c_str(), cmsi.algorithm);
+		textBuffer = getHome() + L"paq" + to_wstring((int)cmsi.algorithm) + L".dll";
 #else
-		wsprintf(textBuffer, L"%wsdecompressor.dll", getHome().c_str());
+		textBuffer = getHome() + L"decompressor.dll";
 #endif
 
 #ifndef SFX
-		DLL = LoadLibrary(textBuffer);
+		DLL = LoadLibraryW(textBuffer.c_str());
 		if(DLL == NULL){
 			fclose(archive);
 			//wprintf(L"->> %s error: %d <<-\n", textBuffer, GetLastError());
@@ -921,9 +1066,9 @@ DWORD WINAPI extractArchive(LPVOID lpParam){
 			aes.SetParameters(256);
 			aes.StartDecryption(cmsi.encryption.pass);
 
-			GetTempPath(sizeof(textBuffer)/sizeof(*textBuffer), textBuffer);
-			GetTempFileName(textBuffer, L"", NULL, textBuffer);
-			FILE *tmpFile = _wfopen(textBuffer, L"w+bTD"); //T - tempfile, D - delete after close
+			GetTempPath(MAX_PATH, tempDirBuffer);
+			GetTempFileName(tempDirBuffer, L"", 0, tempFileBuffer);
+			FILE *tmpFile = _wfopen(tempFileBuffer, L"w+bTD"); //T - tempfile, D - delete after close
 			if(tmpFile == NULL)
 				return GetLastError();
 
@@ -1030,15 +1175,15 @@ DWORD WINAPI extractArchive(LPVOID lpParam){
 				}
 			}
 #else
-			FILE *fout;
+			FILE *fout = NULL;
 			if(onList)
 				fout = _wfopen(cmsi.files[i].name, L"wb");
-			
+
 			if(!fout){
 				compressStatus.filename = L"\3";
 				isOpen = false;
-			}
-			setvbuf(fout, wbuffer, _IOFBF, WRITE_BUFF_SIZE);		
+			}else
+				setvbuf(fout, wbuffer, _IOFBF, WRITE_BUFF_SIZE);		
 /*#ifdef SFX
 			MessageBox(0, compressStatus.filename.c_str(), L"", 0);
 #endif*/
@@ -1093,12 +1238,13 @@ DWORD WINAPI testArchive(LPVOID lpParam){
 	/*needs at least archive name and password*/
 	compressInfo *_cmsi = (compressInfo*)lpParam;
 	compressInfo cmsi = *_cmsi;
-	
-	wchar_t textBuffer[256];
-	char	*charBuffer;
 
-	char rbuffer[READ_BUFF_SIZE];
-	char wbuffer[WRITE_BUFF_SIZE];
+	wstring textBuffer; //paths can be longer than MAX_PATH - do not use fixed buffers
+	wchar_t tempDirBuffer[MAX_PATH+2];
+	wchar_t tempFileBuffer[MAX_PATH+2];
+
+	char rbuffer[READ_BUFF_SIZE] = {0};
+	char wbuffer[WRITE_BUFF_SIZE] = {0};
 	HMODULE DLL;
 	decompressDLL decompressFunc;
 	setModeDLL setModeFunc;
@@ -1107,7 +1253,11 @@ DWORD WINAPI testArchive(LPVOID lpParam){
 	
 //MessageBox(0, L"1", L"", 0);
 
-	readHeader(cmsi.archiveName, &cmsi);
+	{
+		int headerError = readHeader(cmsi.archiveName, &cmsi);
+		if(headerError != 0)
+			return headerError;
+	}
 	compressStatus.init(cmsi);
 
 	FILE *archive = _wfopen(cmsi.archiveName.c_str(), L"rb");
@@ -1128,8 +1278,8 @@ DWORD WINAPI testArchive(LPVOID lpParam){
 		//for(int i=0;i<cmsi.files.size();i++)
 		//	printf("\n ->> %s: %lld\n", cmsi.files[i].name, cmsi.files[i].size);
 
-		wsprintf(textBuffer, L"%wspaq6.dll", getHome().c_str());
-		DLL = LoadLibrary(textBuffer);
+		textBuffer = getHome() + L"paq6.dll";
+		DLL = LoadLibraryW(textBuffer.c_str());
 
 		if(DLL == NULL){
 			fclose(archive);
@@ -1194,8 +1344,8 @@ DWORD WINAPI testArchive(LPVOID lpParam){
 
 		//compressStatus.init(cmsi);
 
-		wsprintf(textBuffer, L"%wspaq%d.dll", getHome().c_str(), cmsi.algorithm);
-		DLL = LoadLibrary(textBuffer);
+		textBuffer = getHome() + L"paq" + to_wstring((int)cmsi.algorithm) + L".dll";
+		DLL = LoadLibraryW(textBuffer.c_str());
 		if(DLL == NULL){
 			fclose(archive);
 			//wprintf(L"->> %s error: %d <<-\n", textBuffer, GetLastError());
@@ -1236,9 +1386,9 @@ DWORD WINAPI testArchive(LPVOID lpParam){
 			aes.SetParameters(256);
 			aes.StartDecryption(cmsi.encryption.pass);
 
-			GetTempPath(sizeof(textBuffer)/sizeof(*textBuffer), textBuffer);
-			GetTempFileName(textBuffer, L"", NULL, textBuffer);
-			FILE *tmpFile = _wfopen(textBuffer, L"w+bTD"); //T - tempfile, D - delete after close
+			GetTempPath(MAX_PATH, tempDirBuffer);
+			GetTempFileName(tempDirBuffer, L"", 0, tempFileBuffer);
+			FILE *tmpFile = _wfopen(tempFileBuffer, L"w+bTD"); //T - tempfile, D - delete after close
 			if(tmpFile == NULL)
 				return GetLastError();
 

@@ -119,7 +119,7 @@ namespace kgb2compressor {
 				secs--;
 				lPrompt->Text = String::Format(L"Automatic shutdown for {0}s...", secs);
 				if(secs == 0){
-					this->DialogResult = Windows::Forms::DialogResult::OK;
+					this->DialogResult = System::Windows::Forms::DialogResult::OK;
 					tCountdown->Enabled = false;
 					Close();
 				}

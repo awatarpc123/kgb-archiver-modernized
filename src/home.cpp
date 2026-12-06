@@ -1,38 +1,35 @@
 #include <windows.h>
-#include <tlhelp32.h> 
 #include <string>
 
-using namespace std;
+//no "using namespace std" here: the paqN sources that are compiled into the SFX stubs must not see it
 
-wstring getHome(){
-  HANDLE hModuleSnap = INVALID_HANDLE_VALUE; 
-  MODULEENTRY32 me32; 
- 
-  //  Take a snapshot of all modules in the specified process. 
-  hModuleSnap = CreateToolhelp32Snapshot( TH32CS_SNAPMODULE, GetCurrentProcessId() ); 
-  if( hModuleSnap == INVALID_HANDLE_VALUE ) 
-  { 
-    //printError( "CreateToolhelp32Snapshot (of modules)" ); 
-    return NULL; 
-  } 
- 
-  //  Set the size of the structure before using it. 
-  me32.dwSize = sizeof( MODULEENTRY32 ); 
- 
-  //  Retrieve information about the first module, 
-  //  and exit if unsuccessful 
-  if( !Module32First( hModuleSnap, &me32 ) ) 
-  { 
-    //printError( "Module32First" );  // Show cause of failure 
-    CloseHandle( hModuleSnap );     // Must clean up the snapshot object! 
-    return NULL; 
-  } 
+// Returns the directory (with trailing backslash) of the module that contains this code.
+// For the standalone tools/stubs that is the directory of the executable, for the
+// C++/CLI apps it is the directory of the managed (IJW) assembly, which sits next to
+// the apphost executable, the paqN.dll compressors and the language folders.
+// Returns an empty string on failure.
+inline std::wstring getHome(){
+	HMODULE hModule = NULL;
+	if(!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+	                       (LPCWSTR)&getHome, &hModule))
+		hModule = NULL; // fall back to the process executable
 
-  for(int i=wcslen(me32.szExePath)-2;i>=0;i--){
-	  if(me32.szExePath[i] == '\\'){
-		  me32.szExePath[i+1] = '\0';
-		  return (wstring)me32.szExePath;
-	  }
-  }
-  return NULL;
+	std::wstring path;
+	for(DWORD size = MAX_PATH;size <= 32768;size *= 2){
+		path.resize(size);
+		DWORD len = GetModuleFileNameW(hModule, &path[0], size);
+		if(len == 0)
+			return std::wstring();
+		if(len < size){
+			path.resize(len);
+			break;
+		}
+		if(size >= 32768)
+			return std::wstring();
+	}
+
+	std::wstring::size_type pos = path.find_last_of(L"\\/");
+	if(pos == std::wstring::npos)
+		return std::wstring();
+	return path.substr(0, pos+1);
 }
