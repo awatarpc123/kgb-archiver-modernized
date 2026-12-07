@@ -8,10 +8,10 @@ wstring convertUnits(__int64 value){
 	long double tmp = (long double)value;
 	int i;
 	wchar_t out[32];
-	for(i=0;tmp >= 1024.0f && i < 9;i++){
+	for(i=0;tmp >= 1024.0f && i < 8;i++){
 		tmp /= 1024.0f;
 	}
-	swprintf(out, L"%.1f%ws", tmp, u[i].c_str());
+	swprintf_s(out, sizeof(out)/sizeof(*out), L"%.1Lf%ws", tmp, u[i].c_str());
 	return (wstring)out;
 }
 
@@ -27,12 +27,19 @@ wstring convertAttributes(unsigned int attr){
 	return out;
 }
 
+//Formats a duration as hh:mm:ss. Estimates can be absurd (e.g. "remaining time" while nothing has been
+//compressed yet on a 200 GB input), so out-of-range values are shown as text instead of overflowing the
+//buffer: the old fixed 16-char swprintf aborted the whole process (0xC0000409) on such values.
 wstring convertTime(time_t t){
-	wchar_t out[16];
-	int h, m, s;
-	h = t/3600;
-	m = (t%3600)/60;
-	s = t%60;
-	swprintf(out, L"%d%d:%d%d:%d%d", h/10, h%10, m/10, m%10, s/10, s%10);
+	if(t < 0)
+		return L"--:--:--";
+	const long long maxH = 99999;
+	long long h = (long long)(t/3600);
+	if(h > maxH)
+		return L">99999:59:59";
+	int m = (int)((t%3600)/60);
+	int s = (int)(t%60);
+	wchar_t out[32];
+	swprintf_s(out, sizeof(out)/sizeof(*out), L"%02lld:%02d:%02d", h, m, s);
 	return (wstring)out;
 }

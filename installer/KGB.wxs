@@ -29,7 +29,7 @@
 
   <Package Name="KGB Archiver 2"
            Manufacturer="Tomasz Pawlak (KGB Archiver 2 modernized)"
-           Version="2.1.0"
+           Version="2.1.1"
            UpgradeCode="946708D7-6CD3-4507-A10A-BEAD327E4DB3"
            Scope="perMachine"
            Language="1033"

@@ -158,7 +158,16 @@ public:
 				fMain->lRatio->Text = String::Format(L"{0:F1}%", (float)ratio/10.0f);
 				
 				fMain->lTime->Text = gcnew String(convertTime(_time64(NULL)-compressStatus.startTime).c_str());
-				fMain->lRemaining->Text = gcnew String(convertTime((_time64(NULL)-compressStatus.startTime)*compressStatus.uncompressed_all/(compressStatus.done_all==0?1:compressStatus.done_all)-_time64(NULL)+compressStatus.startTime).c_str());
+				//nothing done yet (e.g. the first PAQ8 block of a KGB3 archive can take many minutes): no estimate
+				if(compressStatus.done_all == 0){
+					fMain->lRemaining->Text = L"--:--:--";
+					if(mode == 0){
+						fMain->lProjected->Text = L"?";
+						fMain->lRatio->Text = L"?";
+					}
+				}else{
+					fMain->lRemaining->Text = gcnew String(convertTime((time_t)((double)(_time64(NULL)-compressStatus.startTime)*((double)compressStatus.uncompressed_all/(double)compressStatus.done_all)) - (_time64(NULL)-compressStatus.startTime)).c_str());
+				}
 
 				if(mode == 0){
 					
