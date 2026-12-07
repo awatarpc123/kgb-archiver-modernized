@@ -1,0 +1,14 @@
+pkgbase = kgb-archiver
+	pkgdesc = KGB Archiver 2 - Modernized: command line archiver with PAQ compression (KGB2 and KGB3 formats)
+	pkgver = 2.2.1
+	pkgrel = 1
+	url = https://github.com/awatarpc123/kgb-archiver-modernized
+	arch = x86_64
+	license = GPL-2.0-or-later
+	makedepends = cmake
+	depends = openssl
+	depends = gcc-libs
+	source = kgb-archiver-2.2.1.tar.gz::https://github.com/awatarpc123/kgb-archiver-modernized/archive/refs/tags/v2.2.1.tar.gz
+	sha256sums = SKIP
+
+pkgname = kgb-archiver

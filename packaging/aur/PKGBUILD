@@ -1,0 +1,28 @@
+# Maintainer: set your own name and e-mail before uploading to the AUR
+pkgname=kgb-archiver
+pkgver=2.2.1
+pkgrel=1
+pkgdesc='KGB Archiver 2 - Modernized: command line archiver with PAQ compression (KGB2 and KGB3 formats)'
+arch=('x86_64')
+url='https://github.com/awatarpc123/kgb-archiver-modernized'
+license=('GPL-2.0-or-later')
+depends=('openssl' 'gcc-libs')
+makedepends=('cmake')
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+# TODO: replace SKIP with the real checksum once the v2.2.1 tag exists (run: updpkgsums)
+sha256sums=('SKIP')
+
+build() {
+  cmake -S "kgb-archiver-modernized-$pkgver" -B build \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_INSTALL_PREFIX=/usr \
+    -DCMAKE_INSTALL_DOCDIR=share/doc/kgb \
+    -Wno-dev
+  cmake --build build
+}
+
+package() {
+  DESTDIR="$pkgdir" cmake --install build
+  # the licence text of the project and the Debian style copyright file with the third party licences
+  install -Dm644 "kgb-archiver-modernized-$pkgver/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}
