@@ -149,8 +149,9 @@ static DWORD runJob(DWORD (*fn)(LPVOID), compressInfo *ci, const char *verb, con
 }
 
 //legacy format: the files of the sources (no directories) become the entries of the archive
+//(the order is that of the command line, as in the Windows program, which the old format keeps: the order of the
+//files decides what the compressor learns; the files found in a directory are sorted by name)
 static void buildLegacyList(compressInfo &ci){
-	kgb3SortSources(ci.sources);
 	for(size_t i = 0; i < ci.sources.size(); i++){
 		const Kgb3Entry &e = ci.sources[i].e;
 		if(e.isDir)
@@ -171,6 +172,18 @@ static void buildLegacyList(compressInfo &ci){
 		kgbSourcePaths().push_back(ci.sources[i].fullPath);
 		ci.files.push_back(f);
 	}
+}
+
+//a path of the command line (native, '/') as the engine paths are written (with a backslash); false when it contains a backslash
+static bool enginePath(const std::wstring &in, std::wstring &out){
+	out = in;
+	for(size_t i = 0; i < out.size(); i++){
+		if(out[i] == L'\\')
+			return false;
+		if(out[i] == L'/')
+			out[i] = L'\\';
+	}
+	return true;
 }
 
 int main(int argc, char **argv){
@@ -231,7 +244,12 @@ int main(int argc, char **argv){
 			printf("%s%s%s", HEADER, USAGE, MEMORY_USAGE);
 			return 1;
 		}
-		cmsi.archiveName = kgb3Full(positional[0]);
+		std::wstring arch;
+		if(!enginePath(positional[0], arch)){
+			fprintf(stderr, "A backslash in the name of the archive is not supported: %s\n", U8(positional[0]).c_str());
+			return 1;
+		}
+		cmsi.archiveName = kgb3Full(arch);
 		std::string archiveShown = U8(positional[0]);
 		int rc = readHeader(cmsi.archiveName, &cmsi);
 		if(rc != 0){
@@ -278,7 +296,12 @@ int main(int argc, char **argv){
 		}
 
 		if(!dest.empty()){
-			std::wstring d = kgb3Ext(dest);
+			std::wstring dd;
+			if(!enginePath(dest, dd)){
+				fprintf(stderr, "A backslash in the destination directory is not supported: %s\n", U8(dest).c_str());
+				return 1;
+			}
+			std::wstring d = kgb3Ext(dd);
 			if(!kgb3EnsureDir(d) || chdir(kgbNative(d).c_str()) != 0){
 				fprintf(stderr, "Cannot use the destination directory %s\n", U8(dest).c_str());
 				return 1;
@@ -294,7 +317,12 @@ int main(int argc, char **argv){
 		}
 		return reportError(exitCode);
 	}else if(positional.size() >= 2){//compress
-		cmsi.archiveName = kgb3Full(positional[0]);
+		std::wstring arch;
+		if(!enginePath(positional[0], arch)){
+			fprintf(stderr, "A backslash in the name of the archive is not supported: %s\n", U8(positional[0]).c_str());
+			return 1;
+		}
+		cmsi.archiveName = kgb3Full(arch);
 		std::string archiveShown = U8(positional[0]);
 		if(askPass || havePass){
 			if(!havePass)
@@ -312,7 +340,13 @@ int main(int argc, char **argv){
 				fprintf(stderr, "Skipping %s: a backslash in a path is not supported\n", U8(positional[i]).c_str());
 				continue;
 			}
+			size_t before = cmsi.sources.size();
 			int err = kgb3AddPath(cmsi, positional[i]);
+			if(!v3 && err == 0 && cmsi.sources.size() - before > 1){
+				std::vector<Kgb3Source> part(cmsi.sources.begin() + before, cmsi.sources.end());
+				kgb3SortSources(part);
+				std::copy(part.begin(), part.end(), cmsi.sources.begin() + before);
+			}
 			if(err != 0){
 				if(err == ENOTSUP)
 					fprintf(stderr, "Cannot archive %s: the name cannot be stored in a KGB archive, skipping\n", U8(positional[i]).c_str());

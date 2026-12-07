@@ -590,7 +590,7 @@ inline std::wstring kgbFullPath(const std::wstring &in){
 
 inline DWORD GetFullPathNameW(const wchar_t *p, DWORD n, wchar_t *buf, wchar_t **){
 	std::wstring r = kgbFullPath(p);
-	if(r.size() + 1 > n)
+	if(buf == NULL || r.size() + 1 > n)
 		return (DWORD)(r.size() + 1);
 	memcpy(buf, r.c_str(), (r.size() + 1) * sizeof(wchar_t));
 	return (DWORD)r.size();

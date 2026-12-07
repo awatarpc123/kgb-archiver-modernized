@@ -1,0 +1,6 @@
+*.sh text eol=lf
+PKGBUILD text eol=lf
+.SRCINFO text eol=lf
+linux/man/* text eol=lf
+linux/copyright text eol=lf
+packaging/** text eol=lf
