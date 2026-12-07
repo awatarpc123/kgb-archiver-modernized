@@ -18,3 +18,5 @@ original/
 out/
 tools/
 installer/bin/
+installer/local/
+installer/release/

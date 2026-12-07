@@ -29,7 +29,7 @@
 
   <Package Name="KGB Archiver 2"
            Manufacturer="Tomasz Pawlak (KGB Archiver 2 modernized)"
-           Version="2.1.1"
+           Version="2.2.0"
            UpgradeCode="946708D7-6CD3-4507-A10A-BEAD327E4DB3"
            Scope="perMachine"
            Language="1033"
@@ -93,9 +93,9 @@
       <ComponentGroupRef Id="ExtraFiles" />
       <ComponentRef Id="ClassicShellExtension" />
       <ComponentRef Id="KgbFileAssociation" />
-      <?if $(Arch) = x64?>
+      <?if $(Arch) = x64?><?if $(ModernMenu) = 1?>
         <ComponentGroupRef Id="ModernMenuPackage" />
-      <?endif?>
+      <?endif?><?endif?>
     </Feature>
   </Package>
 
@@ -103,7 +103,6 @@
   <Fragment>
     <ComponentGroup Id="ExtraFiles" Directory="INSTALLFOLDER">
       <Component Id="cmpGpl"       Guid="{5D0A94D5-33AB-4C79-9A04-7F7D2C9F1B01}"><File Id="filGpl"       Source="!(bindpath.Src)\gpl.rtf" /></Component>
-      <Component Id="cmpDonations" Guid="{5D0A94D5-33AB-4C79-9A04-7F7D2C9F1B02}"><File Id="filDonations" Source="!(bindpath.Src)\donations.htm" /></Component>
       <Component Id="cmpLoading"   Guid="{5D0A94D5-33AB-4C79-9A04-7F7D2C9F1B03}"><File Id="filLoading"   Source="!(bindpath.Src)\loading.gif" /></Component>
       <!-- start menu shortcut lives in the component of its target (per-machine start menu, no HKCU key path needed) -->
       <Component Id="cmpReadme"    Guid="{5D0A94D5-33AB-4C79-9A04-7F7D2C9F1B04}">

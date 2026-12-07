@@ -14,7 +14,8 @@
 param(
     [ValidateSet('x64', 'x86')] [string[]]$Arch = @('x64', 'x86'),
     [switch]$SkipShell,        # do not rebuild kgbshell.dll
-    [switch]$SkipSparse        # do not rebuild/sign the sparse package (reuse installer\bin\*.msix)
+    [switch]$SkipSparse,       # do not rebuild/sign the sparse package (reuse installer\bin\*.msix)
+    [switch]$NoModernMenu      # public build: no Windows 11 sparse package, no dev certificate, no kgbshell.dll
 )
 $ErrorActionPreference = 'Stop'
 $installer = $PSScriptRoot
@@ -31,7 +32,7 @@ $sdk = 'C:\Program Files (x86)\Windows Kits\10\bin\10.0.26100.0\x64'
 $makeappx = Join-Path $sdk 'makeappx.exe'
 $signtool = Join-Path $sdk 'signtool.exe'
 
-$version = '2.1.1'
+$version = '2.2.0'
 $msixVersion = "$version.0"
 $publisher = 'CN=KGB Archiver 2 Dev'
 $pfx = Join-Path $repo 'tools\kgb-dev-signing.pfx'
@@ -59,7 +60,7 @@ function Set-DotNetSearchDepth([string]$msiPath) {
 }
 
 # ---------------------------------------------------------------- Windows 11 menu (x64 only)
-if ($Arch -contains 'x64') {
+if ($Arch -contains 'x64' -and -not $NoModernMenu) {
     if (-not $SkipShell) {
         Write-Host '== kgbshell.dll (x64 Release)'
         Invoke-Native 'kgbshell build' { & $msbuild "$repo\src\shell\kgbshell\kgbshell.vcxproj" /nologo /v:m /p:Configuration=Release /p:Platform=x64 }
@@ -106,13 +107,13 @@ foreach ($a in $Arch) {
     $outDir = Join-Path $repo "out\$platform\Release"
     if (-not (Test-Path $outDir)) { throw "$outDir does not exist - build the solution first" }
     $harvest = Join-Path $gen "Harvest.$a.wxs"
-    $exclude = if ($a -eq 'x64') { @() } else { @('kgbshell.dll') }   # the 32-bit package has no Windows 11 menu
+    $exclude = if ($a -eq 'x64' -and -not $NoModernMenu) { @() } else { @('kgbshell.dll') }   # the 32-bit package has no Windows 11 menu
     & "$installer\Harvest.ps1" -SourceDir $outDir -OutFile $harvest -ExcludePath $exclude
 
     $msi = Join-Path $bin "KGB Archiver 2 ($a).msi"
     Write-Host "== wix build ($a)"
     Invoke-Native "wix build ($a)" {
-        & $wix build "$installer\KGB.wxs" $harvest -arch $a -d "Arch=$a" -culture en-US `
+        & $wix build "$installer\KGB.wxs" $harvest -arch $a -d "Arch=$a" -d "ModernMenu=$(if ($NoModernMenu) { 0 } else { 1 })" -culture en-US `
             -ext WixToolset.UI.wixext -bindpath "Out=$outDir" -bindpath "Installer=$installer" -bindpath "Src=$repo\src" -o $msi
     }
     Set-DotNetSearchDepth $msi

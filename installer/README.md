@@ -55,9 +55,9 @@ kolejnych buildach deweloperskich oraz zamienić x64 na x86 i odwrotnie) oraz **
 
 * Instalacja per-machine do `C:\Program Files\KGB Archiver 2` (x64) lub `C:\Program Files (x86)\KGB Archiver 2` (x86),
   skrót w menu Start (`KGB Archiver 2`, `KGB Archiver 2 Readme`), wpis w „Aplikacje i funkcje” z ikoną, okno licencji GPL
-  (`src\gpl.rtf`), wybór katalogu. Nazwa produktu `KGB Archiver 2`, wersja `2.1.0`, `UpgradeCode`
+  (`src\gpl.rtf`), wybór katalogu. Nazwa produktu `KGB Archiver 2`, wersja `2.2.0`, `UpgradeCode`
   `{946708D7-6CD3-4507-A10A-BEAD327E4DB3}` (stały), `MajorUpgrade`.
-* Dodatkowe pliki spoza `out\`: `gpl.rtf`, `donations.htm` (okno About), `loading.gif`, `readme.htm`, `kgb.ico`, `zip.ico`
+* Dodatkowe pliki spoza `out\`: `gpl.rtf`, `loading.gif`, `readme.htm`, `kgb.ico`, `zip.ico`
   (GUI używa ich jako `DefaultIcon` skojarzeń).
 * **Brak jakichkolwiek akcji niestandardowych uruchamiających EXE.** Nie ma NGEN-a (na .NET 10 jest zbędny – to on
   powodował błąd 1721 na Windows 11) ani `regsvr32`. Jedyne akcje w tabeli `CustomAction` to dwie standardowe akcje DLL
