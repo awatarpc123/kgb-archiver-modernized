@@ -68,9 +68,10 @@ KGB2 (algorytmy 0–6, 7 z `-c`) i KGB3 (7, 8, 9) zgodne z wersją dla Windows. 
 interfejs graficzny istnieją tylko na Windows; `kgb -s` kończy się komunikatem o błędzie.
 
 * **Debian, Ubuntu:** pobierz `kgb_2.2.1-1_amd64.deb` z zakładki [Releases](../../releases) i zainstaluj:
-  `sudo apt install ./kgb_2.2.1-1_amd64.deb`.
-* **Arch Linux:** pakiet `kgb-archiver` w AUR (`yay -S kgb-archiver`). Plik `packaging/aur/PKGBUILD` jest w
-  repozytorium.
+  `sudo apt install ./kgb_2.2.1-1_amd64.deb`. Paczka jest dla Ubuntu 24.04+ i Debiana 13+; na starszych
+  systemach zbuduj program ze źródeł.
+* **Arch Linux:** `packaging/aur/PKGBUILD` (pakiet `kgb-archiver`; jeszcze nie ma go w AUR): skopiuj katalog
+  `packaging/aur` i uruchom w nim `makepkg -si`.
 * **Ze źródeł:** potrzebne są CMake, kompilator C++17 i nagłówki OpenSSL (`libssl-dev`). Trzeba mieć procesor x86-64.
 
 ```sh
@@ -181,9 +182,10 @@ On Linux (x86-64) the console version `kgb` has the same options as `kgb2_consol
 archives (`-s`) and the graphical interface exist only on Windows; `kgb -s` stops with an error message.
 
 * **Debian, Ubuntu:** download `kgb_2.2.1-1_amd64.deb` from [Releases](../../releases) and install it:
-  `sudo apt install ./kgb_2.2.1-1_amd64.deb`.
-* **Arch Linux:** the `kgb-archiver` package in the AUR (`yay -S kgb-archiver`). `packaging/aur/PKGBUILD` is in the
-  repository.
+  `sudo apt install ./kgb_2.2.1-1_amd64.deb`. The package is for Ubuntu 24.04+ and Debian 13+; on older
+  systems build from source.
+* **Arch Linux:** `packaging/aur/PKGBUILD` (package `kgb-archiver`, not in the AUR yet): copy `packaging/aur` and run
+  `makepkg -si` in it.
 * **From source:** needs CMake, a C++17 compiler and the OpenSSL headers (`libssl-dev`). The CPU must be x86-64.
 
 ```sh
