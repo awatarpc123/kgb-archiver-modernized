@@ -43,7 +43,7 @@ namespace KgbUi {
 		static String ^IconFont = nullptr;      //"Segoe Fluent Icons" or "Segoe MDL2 Assets"
 
 		//TEST HOOK ONLY: KGB_OFFSCREEN=1 (also set by the screenshot harness) keeps every window of the process off the visible
-		//screen and away from the focus (parked far outside the virtual screen, WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW), turns off
+		//screen and away from the focus (parked far outside the virtual screen, WS_EX_NOACTIVATE, no taskbar button), turns off
 		//the tray icon balloons, writes nothing to the registry on exit and shows message boxes on stderr instead.
 		//Real users never set it, so the normal behaviour is unchanged.
 		static bool Offscreen = (Environment::GetEnvironmentVariable(L"KGB_OFFSCREEN") == L"1");
@@ -721,6 +721,7 @@ namespace KgbUi {
 				formHooked->Add(f, gcnew Object());
 				f->HandleCreated += gcnew EventHandler(&Theme::OnFormHandleCreated);
 				if(Pal::Offscreen){
+					if(!f->IsHandleCreated) f->ShowInTaskbar = false;
 					f->Load += gcnew EventHandler(&Theme::OnFormPark);
 					f->VisibleChanged += gcnew EventHandler(&Theme::OnFormPark);
 					f->LocationChanged += gcnew EventHandler(&Theme::OnFormPark);
@@ -749,9 +750,6 @@ namespace KgbUi {
 			if(f != nullptr){
 				NativeForm(f);
 				if(Pal::Offscreen){
-					HWND h = (HWND)f->Handle.ToPointer();
-					LONG_PTR ex = GetWindowLongPtr(h, GWL_EXSTYLE);
-					SetWindowLongPtr(h, GWL_EXSTYLE, ex | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW);
 					Park(f);
 				}
 			}
@@ -759,6 +757,12 @@ namespace KgbUi {
 
 		//test hook (see Pal::Offscreen): keeps the form outside of every monitor
 		static void Park(Form ^f){
+			if(f->IsHandleCreated){   //(WinForms may rewrite the extended style while showing: set it every time)
+				HWND h = (HWND)f->Handle.ToPointer();
+				LONG_PTR ex = GetWindowLongPtr(h, GWL_EXSTYLE);
+				LONG_PTR want = ex | WS_EX_NOACTIVATE;   //(no WS_EX_TOOLWINDOW: that would change the caption bar)
+				if(want != ex) SetWindowLongPtr(h, GWL_EXSTYLE, want);
+			}
 			int x = System::Windows::Forms::SystemInformation::VirtualScreen.Right + 2000;
 			if(f->Left >= x - 500 && f->WindowState == FormWindowState::Normal) return;
 			if(f->WindowState != FormWindowState::Normal)
