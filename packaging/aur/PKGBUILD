@@ -9,8 +9,7 @@ license=('GPL-2.0-or-later')
 depends=('openssl' 'gcc-libs')
 makedepends=('cmake')
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
-# TODO: replace SKIP with the real checksum once the v2.2.1 tag exists (run: updpkgsums)
-sha256sums=('SKIP')
+sha256sums=('ce4f339e7ba315880e33665370842d6e199c4ef310deae75b9ad6588d1ead3b8')
 
 build() {
   cmake -S "kgb-archiver-modernized-$pkgver" -B build \
