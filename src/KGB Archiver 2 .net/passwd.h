@@ -25,6 +25,7 @@ namespace KGBArchiver2net {
 		passwd(void)
 		{
 			InitializeComponent();
+			KgbUi::Theme::Register(this);
 			//
 			//TODO: Add the constructor code here
 			//
@@ -63,7 +64,7 @@ namespace KGBArchiver2net {
 		void InitializeComponent(void)
 		{
 			System::ComponentModel::ComponentResourceManager^  resources = (gcnew System::ComponentModel::ComponentResourceManager(passwd::typeid));
-			this->gPasswd = (gcnew System::Windows::Forms::GroupBox());
+			this->gPasswd = (gcnew KgbUi::KGroupBox());
 			this->tPasswd = (gcnew System::Windows::Forms::TextBox());
 			this->bCancel = (gcnew System::Windows::Forms::Button());
 			this->bOK = (gcnew System::Windows::Forms::Button());

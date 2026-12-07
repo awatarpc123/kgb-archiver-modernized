@@ -25,6 +25,7 @@ namespace KGBArchiver2net {
 		properties(void)
 		{
 			InitializeComponent();
+			KgbUi::Theme::Register(this);
 			//
 			//TODO: Add the constructor code here
 			//
@@ -79,21 +80,21 @@ namespace KGBArchiver2net {
 		void InitializeComponent(void)
 		{
 			System::ComponentModel::ComponentResourceManager^  resources = (gcnew System::ComponentModel::ComponentResourceManager(properties::typeid));
-			this->gDates = (gcnew System::Windows::Forms::GroupBox());
+			this->gDates = (gcnew KgbUi::KGroupBox());
 			this->dtAccessed = (gcnew System::Windows::Forms::DateTimePicker());
 			this->dtModified = (gcnew System::Windows::Forms::DateTimePicker());
 			this->dtCreated = (gcnew System::Windows::Forms::DateTimePicker());
 			this->label3 = (gcnew System::Windows::Forms::Label());
 			this->label2 = (gcnew System::Windows::Forms::Label());
 			this->label1 = (gcnew System::Windows::Forms::Label());
-			this->gAttributes = (gcnew System::Windows::Forms::GroupBox());
+			this->gAttributes = (gcnew KgbUi::KGroupBox());
 			this->cEncrypted = (gcnew System::Windows::Forms::CheckBox());
 			this->cCompressed = (gcnew System::Windows::Forms::CheckBox());
 			this->cSystem = (gcnew System::Windows::Forms::CheckBox());
 			this->cHidden = (gcnew System::Windows::Forms::CheckBox());
 			this->cArchive = (gcnew System::Windows::Forms::CheckBox());
 			this->cReadOnly = (gcnew System::Windows::Forms::CheckBox());
-			this->gFile = (gcnew System::Windows::Forms::GroupBox());
+			this->gFile = (gcnew KgbUi::KGroupBox());
 			this->lType = (gcnew System::Windows::Forms::Label());
 			this->tFilename = (gcnew System::Windows::Forms::TextBox());
 			this->pIcon = (gcnew System::Windows::Forms::PictureBox());

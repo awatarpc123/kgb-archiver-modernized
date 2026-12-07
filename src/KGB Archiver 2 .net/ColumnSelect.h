@@ -25,6 +25,7 @@ namespace KGBArchiver2net {
 		ColumnSelect(void)
 		{
 			InitializeComponent();
+			KgbUi::Theme::Register(this);
 			//
 			//TODO: Add the constructor code here
 			//
@@ -75,7 +76,7 @@ namespace KGBArchiver2net {
 			this->cLastmodified = (gcnew System::Windows::Forms::CheckBox());
 			this->cLastaccessed = (gcnew System::Windows::Forms::CheckBox());
 			this->cAttributes = (gcnew System::Windows::Forms::CheckBox());
-			this->groupBox1 = (gcnew System::Windows::Forms::GroupBox());
+			this->groupBox1 = (gcnew KgbUi::KGroupBox());
 			this->cType = (gcnew System::Windows::Forms::CheckBox());
 			this->groupBox1->SuspendLayout();
 			this->SuspendLayout();

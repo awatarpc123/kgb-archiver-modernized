@@ -3,6 +3,7 @@
 #include "stdafx.h"
 #include "Form1.h"
 #include "../language.h"
+#include "Screenshots.h"
 //#include "file_management.cpp"
 
 using namespace KGBArchiver2net;
@@ -16,12 +17,30 @@ int main(cli::array<System::String ^> ^args)
 	Application::SetHighDpiMode(HighDpiMode::PerMonitorV2);
 	Application::EnableVisualStyles();
 	Application::SetCompatibleTextRenderingDefault(false);
-	
+
+	//hidden switch for the review screenshots: --kgb-screenshots <outdir> [--dpi <n>]; touches no settings
+	for(int i = 0; i < args->Length; ++i){
+		if(args[i] == L"--kgb-screenshots" && i + 1 < args->Length){
+			int dpi = 0;
+			for(int j = 0; j + 1 < args->Length; ++j)
+				if(args[j] == L"--dpi")
+					Int32::TryParse(args[j + 1], dpi);
+			KgbUi::Theme::Init(0); //KGB_THEME=light|dark decides, no registry access
+			return Shooter::Run(args[i + 1], dpi);
+		}
+	}
+
 	Form1 ^fMain;
 
 	//load settings
 	String ^mainHook = gcnew String(L"HKEY_CURRENT_USER\\Software\\KGB Archiver 2");
 	String ^hook;
+
+	//theme (View -> Theme): must be known before the first window is created
+	try{
+		settings::skin = (int)Registry::GetValue(mainHook, L"skin", settings::skin);
+	}catch(Exception ^){}
+	KgbUi::Theme::Init(settings::skin);
 
 	try{
 		//reg->OpenSubKey(gcnew String(L"HKEY_CURRENT_USER\\Software\\KGB Archiver 2"));
@@ -67,22 +86,19 @@ int main(cli::array<System::String ^> ^args)
 			fMain->Height = (int)Registry::GetValue(hook, L"height", fMain->Height);
 
 			hook = mainHook + L"\\windowState\\addressbar";
-			fMain->tAddr->Left = (int)Registry::GetValue(hook, L"left", fMain->tAddr->Left);
-			fMain->tAddr->Top = (int)Registry::GetValue(hook, L"top", fMain->tAddr->Top);
+			//(tool bar positions are no longer restored: the modern layout has no grips) 
 			//fMain->tAddr->Dock = (DockStyle)Registry::GetValue(hook, L"docking", fMain->tAddr->Dock);
 			//fMain->tAddr->Width = (int)Registry::GetValue(hook, L"width", fMain->tAddr->Width);
 			//fMain->tAddr->Height = (int)Registry::GetValue(hook, L"height", fMain->tAddr->Height);
 
 			hook = mainHook + L"\\windowState\\menubar";
-			fMain->mMain->Left = (int)Registry::GetValue(hook, L"left", fMain->mMain->Left);
-			fMain->mMain->Top = (int)Registry::GetValue(hook, L"top", fMain->mMain->Top);
+			//(tool bar positions are no longer restored: the modern layout has no grips) 
 			//fMain->mMain->Dock = (DockStyle)Registry::GetValue(hook, L"docking", fMain->mMain->Dock);
 			//fMain->mMain->Width = (int)Registry::GetValue(hook, L"width", fMain->mMain->Width);
 			//fMain->mMain->Height = (int)Registry::GetValue(hook, L"height", fMain->mMain->Height);
 
 			hook = mainHook + L"\\windowState\\toolbar";
-			fMain->tMain->Left = (int)Registry::GetValue(hook, L"left", fMain->tMain->Left);
-			fMain->tMain->Top = (int)Registry::GetValue(hook, L"top", fMain->tMain->Top);
+			//(tool bar positions are no longer restored: the modern layout has no grips) 
 			//fMain->tMain->Dock = (DockStyle)Registry::GetValue(hook, L"docking", fMain->tMain->Dock);
 			//fMain->tMain->Width = (int)Registry::GetValue(hook, L"width", fMain->tMain->Width);
 			//fMain->tMain->Height = (int)Registry::GetValue(hook, L"height", fMain->tMain->Height);
@@ -102,8 +118,8 @@ int main(cli::array<System::String ^> ^args)
 	// Create the main window and run it
 	Application::Run(fMain);
 
-	//save settings
-	try{
+	//save settings (test hook: nothing is written while KGB_OFFSCREEN=1)
+	if(!KgbUi::Pal::Offscreen) try{
 		//reg->OpenSubKey(gcnew String(L"HKEY_CURRENT_USER\\Software\\KGB Archiver 2\\"));
 		
 		hook = mainHook + L"\\columns";
@@ -130,7 +146,7 @@ int main(cli::array<System::String ^> ^args)
 		Registry::SetValue(hook, L"skin", settings::skin, RegistryValueKind::DWord);
 
 	}catch(Exception ^e){
-		MessageBox::Show(e->ToString(), L"KGB Archiver 2");
+		KgbUi::Pal::Box(e->ToString(), L"KGB Archiver 2");
 	}
 
 	if(fMain->restartRequied)

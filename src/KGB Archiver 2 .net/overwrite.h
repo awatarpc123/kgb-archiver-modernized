@@ -23,6 +23,7 @@ namespace KGBArchiver2net {
 		overwrite(void)
 		{
 			InitializeComponent();
+			KgbUi::Theme::Register(this);
 			//
 			//TODO: Add the constructor code here
 			//
@@ -66,11 +67,11 @@ namespace KGBArchiver2net {
 		void InitializeComponent(void)
 		{
 			System::ComponentModel::ComponentResourceManager^  resources = (gcnew System::ComponentModel::ComponentResourceManager(overwrite::typeid));
-			this->gExisting = (gcnew System::Windows::Forms::GroupBox());
+			this->gExisting = (gcnew KgbUi::KGroupBox());
 			this->lExistModified = (gcnew System::Windows::Forms::Label());
 			this->lExistSize = (gcnew System::Windows::Forms::Label());
 			this->pExisting = (gcnew System::Windows::Forms::PictureBox());
-			this->gNew = (gcnew System::Windows::Forms::GroupBox());
+			this->gNew = (gcnew KgbUi::KGroupBox());
 			this->lNewModified = (gcnew System::Windows::Forms::Label());
 			this->lNewSize = (gcnew System::Windows::Forms::Label());
 			this->pNew = (gcnew System::Windows::Forms::PictureBox());

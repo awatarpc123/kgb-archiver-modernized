@@ -28,6 +28,7 @@ namespace KGBArchiver2net {
 		newArchive(void)
 		{
 			InitializeComponent();
+			KgbUi::Theme::Register(this);
 			//
 			//TODO: Add the constructor code here
 			//
@@ -60,7 +61,7 @@ namespace KGBArchiver2net {
 	public: System::Windows::Forms::Button^  bNext;
 	public: System::Windows::Forms::Label^  lMemInfo;
 	public: System::Windows::Forms::Label^  lMem;
-	private: System::Windows::Forms::TabControl^  tabs;
+	public: System::Windows::Forms::TabControl^  tabs;
 	private: System::Windows::Forms::TabPage^  tGeneral;
 	public: System::Windows::Forms::GroupBox^  gOther;
 	public: System::Windows::Forms::CheckBox^  cFullpath;
@@ -122,35 +123,35 @@ namespace KGBArchiver2net {
 			System::ComponentModel::ComponentResourceManager^  resources = (gcnew System::ComponentModel::ComponentResourceManager(newArchive::typeid));
 			this->dSave = (gcnew System::Windows::Forms::SaveFileDialog());
 			this->tAdvanced = (gcnew System::Windows::Forms::TabPage());
-			this->gThreads = (gcnew System::Windows::Forms::GroupBox());
+			this->gThreads = (gcnew KgbUi::KGroupBox());
 			this->lThreads = (gcnew System::Windows::Forms::Label());
 			this->cThreads = (gcnew System::Windows::Forms::ComboBox());
 			this->lBlock = (gcnew System::Windows::Forms::Label());
 			this->cBlock = (gcnew System::Windows::Forms::ComboBox());
 			this->cCompat = (gcnew System::Windows::Forms::CheckBox());
-			this->gDesc = (gcnew System::Windows::Forms::GroupBox());
+			this->gDesc = (gcnew KgbUi::KGroupBox());
 			this->lDesc = (gcnew System::Windows::Forms::Label());
 			this->bCancel = (gcnew System::Windows::Forms::Button());
 			this->bNext = (gcnew System::Windows::Forms::Button());
 			this->lMemInfo = (gcnew System::Windows::Forms::Label());
 			this->lMem = (gcnew System::Windows::Forms::Label());
-			this->tabs = (gcnew System::Windows::Forms::TabControl());
+			this->tabs = (gcnew KgbUi::KTabControl());
 			this->tGeneral = (gcnew System::Windows::Forms::TabPage());
-			this->gOther = (gcnew System::Windows::Forms::GroupBox());
+			this->gOther = (gcnew KgbUi::KGroupBox());
 			this->cFullpath = (gcnew System::Windows::Forms::CheckBox());
-			this->gSFX = (gcnew System::Windows::Forms::GroupBox());
+			this->gSFX = (gcnew KgbUi::KGroupBox());
 			this->cSFX = (gcnew System::Windows::Forms::CheckBox());
-			this->gPassword = (gcnew System::Windows::Forms::GroupBox());
+			this->gPassword = (gcnew KgbUi::KGroupBox());
 			this->cShow = (gcnew System::Windows::Forms::CheckBox());
 			this->tPassword = (gcnew System::Windows::Forms::TextBox());
-			this->gLevel = (gcnew System::Windows::Forms::GroupBox());
+			this->gLevel = (gcnew KgbUi::KGroupBox());
 			this->cLevel = (gcnew System::Windows::Forms::ComboBox());
-			this->gMethod = (gcnew System::Windows::Forms::GroupBox());
+			this->gMethod = (gcnew KgbUi::KGroupBox());
 			this->cAlgorithm = (gcnew System::Windows::Forms::ComboBox());
-			this->gFormat = (gcnew System::Windows::Forms::GroupBox());
+			this->gFormat = (gcnew KgbUi::KGroupBox());
 			this->rFormatZIP = (gcnew System::Windows::Forms::RadioButton());
 			this->rFormatKGB = (gcnew System::Windows::Forms::RadioButton());
-			this->gDestination = (gcnew System::Windows::Forms::GroupBox());
+			this->gDestination = (gcnew KgbUi::KGroupBox());
 			this->bRecent = (gcnew System::Windows::Forms::Button());
 			this->bBrowse = (gcnew System::Windows::Forms::Button());
 			this->tDestination = (gcnew System::Windows::Forms::TextBox());
@@ -161,14 +162,14 @@ namespace KGBArchiver2net {
 			this->lFiles = (gcnew System::Windows::Forms::ListView());
 			this->cFilename = (gcnew System::Windows::Forms::ColumnHeader());
 			this->tSFX = (gcnew System::Windows::Forms::TabPage());
-			this->gSFXCommand = (gcnew System::Windows::Forms::GroupBox());
+			this->gSFXCommand = (gcnew KgbUi::KGroupBox());
 			this->tSFXRunArg = (gcnew System::Windows::Forms::TextBox());
 			this->lSFXRunArguments = (gcnew System::Windows::Forms::Label());
 			this->tSFXRunFileName = (gcnew System::Windows::Forms::TextBox());
 			this->lSFXRunFileName = (gcnew System::Windows::Forms::Label());
-			this->gSFXDestination = (gcnew System::Windows::Forms::GroupBox());
+			this->gSFXDestination = (gcnew KgbUi::KGroupBox());
 			this->tSFXDestination = (gcnew System::Windows::Forms::TextBox());
-			this->gSFXMsg = (gcnew System::Windows::Forms::GroupBox());
+			this->gSFXMsg = (gcnew KgbUi::KGroupBox());
 			this->rSFXMsgTypeYesNo = (gcnew System::Windows::Forms::RadioButton());
 			this->rMsgTypeOK = (gcnew System::Windows::Forms::RadioButton());
 			this->lSFXMsgType = (gcnew System::Windows::Forms::Label());

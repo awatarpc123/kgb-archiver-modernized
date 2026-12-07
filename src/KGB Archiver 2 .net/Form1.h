@@ -114,10 +114,15 @@ namespace KGBArchiver2net {
 			//System::Windows::Forms::MessageBox::Show(String::Format("{0}", settings::general::language));
 
 			InitializeComponent();
+
+			KgbUi::Theme::Register(this);
 			//
 			//TODO: Add the constructor code here
 			//
 			firstrun = false;
+			this->Text = L"KGB Archiver 2.2";
+			KgbUi::Theme::AppIcon = this->Icon;
+			prepareTheme();
 		}
 
 	protected:
@@ -231,8 +236,6 @@ private: System::Windows::Forms::ColumnHeader^  cType;
 private: System::Windows::Forms::ToolStripMenuItem^  mProperties;
 private: System::Windows::Forms::ToolStripSplitButton^  bBack;
 private: System::Windows::Forms::ToolStripSplitButton^  bForward;
-private: System::Windows::Forms::ToolStripMenuItem^  mCheckUpdates;
-private: System::ComponentModel::BackgroundWorker^  bwUpdate;
 
 	private: System::ComponentModel::IContainer^  components;
 
@@ -258,7 +261,7 @@ private: System::ComponentModel::BackgroundWorker^  bwUpdate;
 			this->splitContainer1 = (gcnew System::Windows::Forms::SplitContainer());
 			this->tFiles = (gcnew System::Windows::Forms::TreeView());
 			this->treeIcoLst = (gcnew System::Windows::Forms::ImageList(this->components));
-			this->lFiles = (gcnew System::Windows::Forms::ListView());
+			this->lFiles = (gcnew KgbUi::KListView());
 			this->cFilename = (gcnew System::Windows::Forms::ColumnHeader());
 			this->cSize = (gcnew System::Windows::Forms::ColumnHeader());
 			this->cType = (gcnew System::Windows::Forms::ColumnHeader());
@@ -323,7 +326,6 @@ private: System::ComponentModel::BackgroundWorker^  bwUpdate;
 			this->mTools = (gcnew System::Windows::Forms::ToolStripMenuItem());
 			this->mOptions = (gcnew System::Windows::Forms::ToolStripMenuItem());
 			this->mHelp = (gcnew System::Windows::Forms::ToolStripMenuItem());
-			this->mCheckUpdates = (gcnew System::Windows::Forms::ToolStripMenuItem());
 			this->mHomepage = (gcnew System::Windows::Forms::ToolStripMenuItem());
 			this->mAbout = (gcnew System::Windows::Forms::ToolStripMenuItem());
 			this->tAddr = (gcnew System::Windows::Forms::ToolStrip());
@@ -335,7 +337,6 @@ private: System::ComponentModel::BackgroundWorker^  bwUpdate;
 			this->bGo = (gcnew System::Windows::Forms::ToolStripButton());
 			this->dOpen = (gcnew System::Windows::Forms::OpenFileDialog());
 			this->fsWatcher = (gcnew System::IO::FileSystemWatcher());
-			this->bwUpdate = (gcnew System::ComponentModel::BackgroundWorker());
 			this->clipboardWatcher = (gcnew System::Windows::Forms::Timer(this->components));
 			this->tContainer->BottomToolStripPanel->SuspendLayout();
 			this->tContainer->ContentPanel->SuspendLayout();
@@ -830,16 +831,9 @@ private: System::ComponentModel::BackgroundWorker^  bwUpdate;
 			// 
 			// mHelp
 			// 
-			this->mHelp->DropDownItems->AddRange(gcnew cli::array< System::Windows::Forms::ToolStripItem^  >(3) {this->mCheckUpdates, 
-				this->mHomepage, this->mAbout});
+			this->mHelp->DropDownItems->AddRange(gcnew cli::array< System::Windows::Forms::ToolStripItem^  >(2) {this->mHomepage, this->mAbout});
 			this->mHelp->Name = L"mHelp";
 			resources->ApplyResources(this->mHelp, L"mHelp");
-			// 
-			// mCheckUpdates
-			// 
-			this->mCheckUpdates->Name = L"mCheckUpdates";
-			resources->ApplyResources(this->mCheckUpdates, L"mCheckUpdates");
-			this->mCheckUpdates->Click += gcnew System::EventHandler(this, &Form1::mCheckUpdates_Click);
 			// 
 			// mHomepage
 			// 
@@ -922,11 +916,6 @@ private: System::ComponentModel::BackgroundWorker^  bwUpdate;
 			this->fsWatcher->Created += gcnew System::IO::FileSystemEventHandler(this, &Form1::fsWatcher_Created);
 			this->fsWatcher->Deleted += gcnew System::IO::FileSystemEventHandler(this, &Form1::fsWatcher_Deleted);
 			this->fsWatcher->Renamed += gcnew System::IO::RenamedEventHandler(this, &Form1::fsWatcher_Renamed);
-			// 
-			// bwUpdate
-			// 
-			this->bwUpdate->WorkerSupportsCancellation = true;
-			this->bwUpdate->DoWork += gcnew System::ComponentModel::DoWorkEventHandler(this, &Form1::bwUpdate_DoWork);
 			// 
 			// clipboardWatcher
 			// 
@@ -1017,35 +1006,16 @@ private: System::ComponentModel::BackgroundWorker^  bwUpdate;
 				 //FillDir(lFiles, curDir);
 				 //FillTree(tFiles, curDir);
 
-				 mDelete->Image = bDel->Image;
-				 mShellDelete->Image = bDel->Image;
-				 mWipe->Image = bWipe->Image;
-				 mShellWipe->Image = bWipe->Image;
-				 mNew->Image = bNew->Image;
-				 mShellCompress->Image = bNew->Image;
-				 mOpen->Image = bOpen->Image;
-				 mShellOpen->Image = bOpen->Image;
-				 mInformation->Image = bInfo->Image;
-				 mExtract->Image = bExtract->Image;
-				 mTest->Image = bTest->Image;
-				 mCut->Image = bCut->Image;
-				 mCopy->Image = bCopy->Image;
-				 mPaste->Image = bPaste->Image;
-				 mShellCut->Image = bCut->Image;
-				 mShellCopy->Image = bCopy->Image;
-				 mShellPaste->Image = bPaste->Image;
+				 setIcons();
 
 				 lastCol = -1;
+				 splitContainer1->SplitterDistance = KgbUi::Pal::S(210);
 
 				 Form1_Resize(nullptr, EventArgs::Empty);
 
 				 makeColumns();
 
-				 switch(settings::skin){
-					case 0: mSkinProfessional_Click(nullptr, EventArgs::Empty); break;
-					case 1: mSkinProLight_Click(nullptr, EventArgs::Empty); break;
-					case 2: mSkinSystem_Click(nullptr, EventArgs::Empty); break;
-				 }
+				 updateThemeMenu();
 
 				 if(firstrun)
 					 mOptions_Click(nullptr, EventArgs::Empty);
@@ -1102,13 +1072,58 @@ private: System::ComponentModel::BackgroundWorker^  bwUpdate;
 
 				 lFiles->ShowGroups = settings::fileManager::showFileGroups;
 
-				 this->Text += L"        Build date: " + __DATE__ + L" " + __TIME__;
-
-				 if(settings::general::checkUpdates)
-					 bwUpdate->RunWorkerAsync(true);
-
 				 this->ResumeLayout();
 			 }
+//screenshot harness: select a few files so that the toolbar shows its enabled state
+public: System::Void shotPrepare(){
+			 if(lFiles->Items->Count > 6){
+				 lFiles->Items[3]->Selected = true;
+				 lFiles->Items[5]->Selected = true;
+			 }
+			 this->ActiveControl = lFiles;   //(no Focus(): nothing may take the focus in the harness)
+		 }
+//screenshot harness: opens one of the menus and returns its drop down (0 = Edit, 1 = View, 2 = View -> Theme, 3 = context menu of the list)
+public: System::Windows::Forms::ToolStripDropDown^ shotDropDown(int which){
+			 switch(which){
+				 case 0: return mEdit->DropDown;   //(the menus are painted into a bitmap, never shown)
+				 case 1: return mView->DropDown;
+				 case 2: return skinToolStripMenuItem->DropDown;
+				 default: return mFileList;
+			 }
+		 }
+public: System::Void shotCloseMenus(){
+			 //nothing to close
+		 }
+//icons of the toolbars and menus (drawn from the Segoe Fluent Icons font, re-rendered on theme / DPI changes) and the text of the theme menu
+private: System::Void setIcons(){
+			 using KgbUi::Theme;
+			 Theme::SetIcon(bNew, 0xF012, 18);     Theme::SetIcon(bOpen, 0xE838, 18);
+			 Theme::SetIcon(bCut, 0xE8C6, 18);     Theme::SetIcon(bCopy, 0xE8C8, 18);   Theme::SetIcon(bPaste, 0xE77F, 18);
+			 Theme::SetIcon(bExtract, 0xE8DA, 18); Theme::SetIcon(bTest, 0xE930, 18);
+			 Theme::SetIcon(bDel, 0xE74D, 18);     Theme::SetIcon(bWipe, 0xE75C, 18);   Theme::SetIcon(bInfo, 0xE946, 18);
+			 Theme::SetIcon(bBack, 0xE72B, 18);    Theme::SetIcon(bForward, 0xE72A, 18);
+			 Theme::SetIcon(bUp, 0xE74A, 18);      Theme::SetIcon(bGo, 0xE72A, 18);
+			 Theme::SetIcon(mNew, 0xF012, 16);     Theme::SetIcon(mOpen, 0xE838, 16);  Theme::SetIcon(exitToolStripMenuItem, 0xE711, 16);
+			 Theme::SetIcon(mCut, 0xE8C6, 16);     Theme::SetIcon(mCopy, 0xE8C8, 16);  Theme::SetIcon(mPaste, 0xE77F, 16);
+			 Theme::SetIcon(mDelete, 0xE74D, 16);  Theme::SetIcon(mWipe, 0xE75C, 16);
+			 Theme::SetIcon(mExtract, 0xE8DA, 16); Theme::SetIcon(mTest, 0xE930, 16);
+			 Theme::SetIcon(mInformation, 0xE946, 16); Theme::SetIcon(mProperties, 0xE71D, 16);
+			 Theme::SetIcon(mOptions, 0xE713, 16); Theme::SetIcon(mHomepage, 0xE80F, 16); Theme::SetIcon(mAbout, 0xE946, 16);
+			 Theme::SetIcon(mShellOpen, 0xE838, 16);   Theme::SetIcon(mShellCompress, 0xF012, 16);
+			 Theme::SetIcon(mShellCreateDir, 0xE8F4, 16);
+			 Theme::SetIcon(mShellCut, 0xE8C6, 16);    Theme::SetIcon(mShellCopy, 0xE8C8, 16); Theme::SetIcon(mShellPaste, 0xE77F, 16);
+			 Theme::SetIcon(mShellRename, 0xE8AC, 16); Theme::SetIcon(mShellDelete, 0xE74D, 16); Theme::SetIcon(mShellWipe, 0xE75C, 16);
+			 Theme::SetIcon(mShellProperties, 0xE71D, 16);
+		 }
+private: System::Void prepareTheme(){
+			 skinToolStripMenuItem->Text = getString("ThemeMenu");
+			 mSkinProfessional->Text = getString("ThemeSystem");
+			 mSkinProLight->Text = getString("ThemeLight");
+			 mSkinSystem->Text = getString("ThemeDark");
+			 mSkinProfessional->CheckOnClick = false;
+			 mSkinProfessional->Checked = false; mSkinProLight->Checked = false; mSkinSystem->Checked = false;
+			 mHomepage->Text = getString("ProjectPage");
+		 }
 private: System::Void bGo_Click(System::Object^  sender, System::EventArgs^  e) {
 			 pStatus->Visible = true;
 			 pStatus->Maximum = 4;
@@ -1200,66 +1215,31 @@ private: System::Void bGo_Click(System::Object^  sender, System::EventArgs^  e) 
 		 }
 
 
-private: System::Void mSkinProfessional_Click(System::Object^  sender, System::EventArgs^  e) {
-			 tAddr->RenderMode = System::Windows::Forms::ToolStripRenderMode::Professional;			 
-			 tMain->RenderMode = System::Windows::Forms::ToolStripRenderMode::Professional;	
-			 mMain->RenderMode = System::Windows::Forms::ToolStripRenderMode::Professional;
-			 sStatusbar->RenderMode = System::Windows::Forms::ToolStripRenderMode::Professional;
-			 tContainer->TopToolStripPanel->RenderMode = System::Windows::Forms::ToolStripRenderMode::Professional;
-			 tContainer->LeftToolStripPanel->RenderMode = System::Windows::Forms::ToolStripRenderMode::Professional;
-			 tContainer->RightToolStripPanel->RenderMode = System::Windows::Forms::ToolStripRenderMode::Professional;
-			 tContainer->BottomToolStripPanel->RenderMode = System::Windows::Forms::ToolStripRenderMode::Professional;
-			 
-			 Application::VisualStyleState = System::Windows::Forms::VisualStyles::VisualStyleState::ClientAndNonClientAreasEnabled;
-
-			 mSkinProfessional->Checked = true;
-			 mSkinProLight->Checked = false;
-			 mSkinSystem->Checked = false;
-
-			 settings::skin = 0;
+//View -> Theme: system / light / dark (the registry value "skin": 0 = system, 1 = light, 3 = dark; the legacy values 0..2 of the old skins are read as system / light / system)
+private: System::Void setTheme(int choice){
+			 KgbUi::Theme::SetChoice(choice);
+			 if(!KgbUi::Theme::EnvOverride)
+				 settings::skin = KgbUi::Theme::SettingFromChoice(choice);
+			 updateThemeMenu();
 		 }
-private: System::Void mSkinSystem_Click(System::Object^  sender, System::EventArgs^  e) {
-			 tAddr->RenderMode = System::Windows::Forms::ToolStripRenderMode::System;			 
-			 tMain->RenderMode = System::Windows::Forms::ToolStripRenderMode::System;	
-			 mMain->RenderMode = System::Windows::Forms::ToolStripRenderMode::System;
-			 sStatusbar->RenderMode = System::Windows::Forms::ToolStripRenderMode::System;
-			 tContainer->TopToolStripPanel->RenderMode = System::Windows::Forms::ToolStripRenderMode::System;
-			 tContainer->LeftToolStripPanel->RenderMode = System::Windows::Forms::ToolStripRenderMode::System;
-			 tContainer->RightToolStripPanel->RenderMode = System::Windows::Forms::ToolStripRenderMode::System;
-			 tContainer->BottomToolStripPanel->RenderMode = System::Windows::Forms::ToolStripRenderMode::System;
-			 
-			 Application::VisualStyleState = System::Windows::Forms::VisualStyles::VisualStyleState::ClientAndNonClientAreasEnabled;
-
-			 mSkinProfessional->Checked = false;
-			 mSkinProLight->Checked = false;
-			 mSkinSystem->Checked = true;
-
-			 settings::skin = 2;
+private: System::Void updateThemeMenu(){
+			 mSkinProfessional->Checked = (KgbUi::Theme::Choice == 0);
+			 mSkinProLight->Checked = (KgbUi::Theme::Choice == 1);
+			 mSkinSystem->Checked = (KgbUi::Theme::Choice == 2);
 		 }
+private: System::Void mSkinProfessional_Click(System::Object^  sender, System::EventArgs^  e) { setTheme(0); }
+private: System::Void mSkinProLight_Click(System::Object^  sender, System::EventArgs^  e) { setTheme(1); }
+private: System::Void mSkinSystem_Click(System::Object^  sender, System::EventArgs^  e) { setTheme(2); }
 private: System::Void Form1_Resize(System::Object^  sender, System::EventArgs^  e) {
-			 cAddress->Width = this->Width - bUp->Width - bGo->Width - bBack->Width - bForward->Width - bSeparator1->Width - (LOBYTE(LOWORD(GetVersion())) >= 6 /*VISTA*/? 28:20);
+			 int used = bUp->Width + bGo->Width + bBack->Width + bForward->Width + bSeparator1->Width
+				 + bUp->Margin.Horizontal + bGo->Margin.Horizontal + bBack->Margin.Horizontal + bForward->Margin.Horizontal + bSeparator1->Margin.Horizontal
+				 + cAddress->Margin.Horizontal + tAddr->Padding.Horizontal;
+			 int w = tAddr->ClientSize.Width - used;
+			 cAddress->Width = (w > 100 ? w : 100);
 		 }
 private: System::Void mDirTree_Click(System::Object^  sender, System::EventArgs^  e) {
 			 mDirTree->Checked = !mDirTree->Checked;
 			 splitContainer1->Panel1Collapsed = !mDirTree->Checked;
-		 }
-private: System::Void mSkinProLight_Click(System::Object^  sender, System::EventArgs^  e) {
-			 tAddr->RenderMode = System::Windows::Forms::ToolStripRenderMode::Professional;			 
-			 tMain->RenderMode = System::Windows::Forms::ToolStripRenderMode::Professional;	
-			 mMain->RenderMode = System::Windows::Forms::ToolStripRenderMode::Professional;
-			 sStatusbar->RenderMode = System::Windows::Forms::ToolStripRenderMode::Professional;
-			 tContainer->TopToolStripPanel->RenderMode = System::Windows::Forms::ToolStripRenderMode::Professional;
-			 tContainer->LeftToolStripPanel->RenderMode = System::Windows::Forms::ToolStripRenderMode::Professional;
-			 tContainer->RightToolStripPanel->RenderMode = System::Windows::Forms::ToolStripRenderMode::Professional;
-			 tContainer->BottomToolStripPanel->RenderMode = System::Windows::Forms::ToolStripRenderMode::Professional;
-			 
-			 Application::VisualStyleState = System::Windows::Forms::VisualStyles::VisualStyleState::NonClientAreaEnabled;
-
-			 mSkinProfessional->Checked = false;
-			 mSkinProLight->Checked = true;
-			 mSkinSystem->Checked = false;
-
-			 settings::skin = 1;
 		 }
 private: System::Void lFiles_ItemActivate(System::Object^  sender, System::EventArgs^  e) {
 			 intptr_t hFile;
@@ -1389,7 +1369,7 @@ private: System::Void mNew_Click(System::Object^  sender, System::EventArgs^  e)
 			 struct _wfinddatai64_t c_file;
 
 			 newArchive ^nArch = gcnew newArchive;
-			 nArch->Icon = Drawing::Icon::FromHandle(((Drawing::Bitmap^)bNew->Image)->GetHicon());
+			 nArch->Icon = this->Icon;
 			 
 			 if(lFiles->SelectedItems->Count == 1){
 				 nArch->tDestination->Text = gcnew String(curDir.c_str()) + lFiles->SelectedItems[0]->Text->Substring(0,lFiles->SelectedItems[0]->Text->Length-IO::Path::GetExtension(lFiles->SelectedItems[0]->Text)->Length) + gcnew String(L".kgb"); 
@@ -1701,6 +1681,7 @@ private: System::Void mOptions_Click(System::Object^  sender, System::EventArgs^
 		 }
 private: System::Void mAbout_Click(System::Object^  sender, System::EventArgs^  e) {
 			 About ^fAbout = gcnew About();
+			 fAbout->Icon = this->Icon;
 			 fAbout->ShowDialog();
 		 }
 private: System::Void lFiles_ColumnClick(System::Object^  sender, System::Windows::Forms::ColumnClickEventArgs^  e) {
@@ -1866,7 +1847,7 @@ private: System::Void mInformation_Click(System::Object^  sender, System::EventA
 					}
 				}
 
-				fInfo->Icon = Drawing::Icon::FromHandle(((Drawing::Bitmap^)bInfo->Image)->GetHicon());
+				fInfo->Icon = this->Icon;
 				if(cmsi.version == 3)
 					fInfo->lVersion->Text = String::Format(L"v3 (KGB3, {0} MiB)", cmsi.v3.blockSize >> 20);
 				else
@@ -1919,7 +1900,7 @@ private: System::Void mInformation_Click(System::Object^  sender, System::EventA
 				}
 				level = abs((int)level) / zip.GetCount(true);
 
-				fInfo->Icon = Drawing::Icon::FromHandle(((Drawing::Bitmap^)bInfo->Image)->GetHicon());
+				fInfo->Icon = this->Icon;
 				fInfo->lType->Text = gcnew String(L"ZIP");
 				
 				fInfo->lNumFiles->Text = String::Format(L"{0}", zip.GetCount(true));
@@ -1959,7 +1940,7 @@ private: System::Void mExtract_Click(System::Object^  sender, System::EventArgs^
 			if(isKGBArchive(curDir, arch_name)){//make sure if it's a archive
 				compressInfo cmsi;
 				fExtract = gcnew Extract();
-				fExtract->Icon = Drawing::Icon::FromHandle(((Drawing::Bitmap^)bExtract->Image)->GetHicon());
+				fExtract->Icon = this->Icon;
 				fExtract->tDestination->Text = gcnew String(arch_name.c_str());
 				fExtract->tDestination->Text = fExtract->tDestination->Text->Substring(0, fExtract->tDestination->Text->LastIndexOf(L'\\', fExtract->tDestination->Text->Length-1)+1);
 				
@@ -1991,7 +1972,7 @@ private: System::Void mExtract_Click(System::Object^  sender, System::EventArgs^
 	
 			}else if(isZIPArchive(curDir, arch_name)){//make sure if it's a archive
 				fExtract = gcnew Extract();
-				fExtract->Icon = Drawing::Icon::FromHandle(((Drawing::Bitmap^)bExtract->Image)->GetHicon());
+				fExtract->Icon = this->Icon;
 				fExtract->tDestination->Text = gcnew String(arch_name.c_str());
 				fExtract->tDestination->Text = fExtract->tDestination->Text->Substring(0, fExtract->tDestination->Text->LastIndexOf(L'\\', fExtract->tDestination->Text->Length-1)+1);
 				
@@ -2176,7 +2157,7 @@ private: System::Void Form1_FormClosing(System::Object^  sender, System::Windows
 			 String ^mainHook = gcnew String(L"HKEY_CURRENT_USER\\Software\\KGB Archiver 2");
 			 String ^hook;
 			 try{
-				 if(settings::general::saveWindowState){
+				 if(settings::general::saveWindowState && !KgbUi::Pal::Offscreen){   //(test hook: no registry writes while parked off-screen)
 					hook = mainHook + L"\\windowState";
 					Registry::SetValue(hook, L"", WindowState, RegistryValueKind::DWord);
 					Registry::SetValue(hook, L"left", Left, RegistryValueKind::DWord);
@@ -2198,22 +2179,10 @@ private: System::Void Form1_FormClosing(System::Object^  sender, System::Windows
 					
 				 }
 			}catch(Exception ^e){
-				MessageBox::Show(e->Message, L"KGB Archiver 2");
+				KgbUi::Pal::Box(e->Message, L"KGB Archiver 2");
 			}
 			delete mainHook;
 	}
-private: System::Void mCheckUpdates_Click(System::Object^  sender, System::EventArgs^  e) {
-			 if(!bwUpdate->IsBusy)
-				bwUpdate->RunWorkerAsync(false);
-		 }
-private: System::Void bwUpdate_DoWork(System::Object^  sender, System::ComponentModel::DoWorkEventArgs^  e) {
-			 sStatus->Text = getString("CheckingUpdates");//gcnew String(L"Checking for updates...");
-			 if(!checkForUpdates((bool)e->Argument)){
-				 sStatus->Text = getString("NoUpdates");//gcnew String(L"No updates have been found");
-				 //Sleep(10000);
-			 }
-			 //sStatus->Text = gcnew String(L"Done");
-		 }
 private: System::Void setattr(FileAttributes fa, properties ^fProperties, String ^filename){
 			//FileAttributes fa = FileAttributes::Normal;
 			if(fProperties->cArchive->CheckState == CheckState::Checked)

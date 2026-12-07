@@ -28,6 +28,7 @@ namespace KGBArchiver2net {
 		Extract(void)
 		{
 			InitializeComponent();
+			KgbUi::Theme::Register(this);
 			//
 			//TODO: Add the constructor code here
 			//
@@ -105,20 +106,20 @@ namespace KGBArchiver2net {
 			this->dBrowser = (gcnew System::Windows::Forms::FolderBrowserDialog());
 			this->bCancel = (gcnew System::Windows::Forms::Button());
 			this->bNext = (gcnew System::Windows::Forms::Button());
-			this->tabControl1 = (gcnew System::Windows::Forms::TabControl());
+			this->tabControl1 = (gcnew KgbUi::KTabControl());
 			this->tGeneral = (gcnew System::Windows::Forms::TabPage());
-			this->gOther = (gcnew System::Windows::Forms::GroupBox());
+			this->gOther = (gcnew KgbUi::KGroupBox());
 			this->cRunBackground = (gcnew System::Windows::Forms::CheckBox());
 			this->cDelete = (gcnew System::Windows::Forms::CheckBox());
 			this->cOpenDir = (gcnew System::Windows::Forms::CheckBox());
-			this->gPassword = (gcnew System::Windows::Forms::GroupBox());
+			this->gPassword = (gcnew KgbUi::KGroupBox());
 			this->cShow = (gcnew System::Windows::Forms::CheckBox());
 			this->tPasswd = (gcnew System::Windows::Forms::TextBox());
-			this->gOverwrite = (gcnew System::Windows::Forms::GroupBox());
+			this->gOverwrite = (gcnew KgbUi::KGroupBox());
 			this->rNever = (gcnew System::Windows::Forms::RadioButton());
 			this->rForce = (gcnew System::Windows::Forms::RadioButton());
 			this->rAsk = (gcnew System::Windows::Forms::RadioButton());
-			this->gDestination = (gcnew System::Windows::Forms::GroupBox());
+			this->gDestination = (gcnew KgbUi::KGroupBox());
 			this->bRecent = (gcnew System::Windows::Forms::Button());
 			this->bBrowse = (gcnew System::Windows::Forms::Button());
 			this->tDestination = (gcnew System::Windows::Forms::TextBox());

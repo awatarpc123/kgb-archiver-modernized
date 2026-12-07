@@ -25,6 +25,8 @@ namespace KGBArchiver2net {
 		About(void)
 		{
 			InitializeComponent();
+			buildLayout();
+			KgbUi::Theme::Register(this);
 			//
 			//TODO: Add the constructor code here
 			//
@@ -44,7 +46,10 @@ namespace KGBArchiver2net {
 	private: System::Windows::Forms::Label^  lVer;
 	private: System::Windows::Forms::TabControl^  tabControl1;
 	private: System::Windows::Forms::TabPage^  tDonations;
-	private: System::Windows::Forms::WebBrowser^  bDonations;
+	private: System::Windows::Forms::TextBox^  tCredits;
+	private: System::Windows::Forms::PictureBox^  pLogo;
+	private: System::Windows::Forms::Label^  lEdition;
+	private: System::Windows::Forms::Label^  lInfo;
 	private: System::Windows::Forms::TabPage^  tLicense;
 	private: System::Windows::Forms::LinkLabel^  lHomepage;
 	private: System::Windows::Forms::Button^  bOk;
@@ -70,9 +75,12 @@ namespace KGBArchiver2net {
 		{
 			System::ComponentModel::ComponentResourceManager^  resources = (gcnew System::ComponentModel::ComponentResourceManager(About::typeid));
 			this->lVer = (gcnew System::Windows::Forms::Label());
-			this->tabControl1 = (gcnew System::Windows::Forms::TabControl());
+			this->tabControl1 = (gcnew KgbUi::KTabControl());
 			this->tDonations = (gcnew System::Windows::Forms::TabPage());
-			this->bDonations = (gcnew System::Windows::Forms::WebBrowser());
+			this->tCredits = (gcnew System::Windows::Forms::TextBox());
+			this->pLogo = (gcnew System::Windows::Forms::PictureBox());
+			this->lEdition = (gcnew System::Windows::Forms::Label());
+			this->lInfo = (gcnew System::Windows::Forms::Label());
 			this->tLicense = (gcnew System::Windows::Forms::TabPage());
 			this->textBox1 = (gcnew System::Windows::Forms::TextBox());
 			this->lHomepage = (gcnew System::Windows::Forms::LinkLabel());
@@ -108,21 +116,34 @@ namespace KGBArchiver2net {
 			this->tDonations->AccessibleName = nullptr;
 			resources->ApplyResources(this->tDonations, L"tDonations");
 			this->tDonations->BackgroundImage = nullptr;
-			this->tDonations->Controls->Add(this->bDonations);
+			this->tDonations->Controls->Add(this->tCredits);
 			this->tDonations->Font = nullptr;
 			this->tDonations->Name = L"tDonations";
 			this->tDonations->UseVisualStyleBackColor = true;
 			// 
-			// bDonations
+			// tCredits
 			// 
-			this->bDonations->AccessibleDescription = nullptr;
-			this->bDonations->AccessibleName = nullptr;
-			resources->ApplyResources(this->bDonations, L"bDonations");
-			this->bDonations->IsWebBrowserContextMenuEnabled = false;
-			this->bDonations->MinimumSize = System::Drawing::Size(20, 20);
-			this->bDonations->Name = L"bDonations";
-			this->bDonations->Url = (gcnew System::Uri(L"", System::UriKind::Relative));
-			this->bDonations->WebBrowserShortcutsEnabled = false;
+			this->tCredits->Name = L"tCredits";
+			this->tCredits->Multiline = true;
+			this->tCredits->ReadOnly = true;
+			this->tCredits->ScrollBars = System::Windows::Forms::ScrollBars::Vertical;
+			this->tCredits->BorderStyle = System::Windows::Forms::BorderStyle::None;
+			this->tCredits->Dock = System::Windows::Forms::DockStyle::Fill;
+			// 
+			// pLogo
+			// 
+			this->pLogo->Name = L"pLogo";
+			this->pLogo->SizeMode = System::Windows::Forms::PictureBoxSizeMode::Zoom;
+			// 
+			// lEdition
+			// 
+			this->lEdition->Name = L"lEdition";
+			this->lEdition->AutoSize = true;
+			// 
+			// lInfo
+			// 
+			this->lInfo->Name = L"lInfo";
+			this->lInfo->AutoSize = true;
 			// 
 			// tLicense
 			// 
@@ -174,6 +195,9 @@ namespace KGBArchiver2net {
 			resources->ApplyResources(this, L"$this");
 			this->AutoScaleMode = System::Windows::Forms::AutoScaleMode::Font;
 			this->BackgroundImage = nullptr;
+			this->Controls->Add(this->pLogo);
+			this->Controls->Add(this->lEdition);
+			this->Controls->Add(this->lInfo);
 			this->Controls->Add(this->bOk);
 			this->Controls->Add(this->lHomepage);
 			this->Controls->Add(this->tabControl1);
@@ -194,9 +218,37 @@ namespace KGBArchiver2net {
 
 		}
 #pragma endregion
+	//modern layout: header with the logo, version and credits, tabs with credits and license, link and OK at the bottom
+	private: System::Void buildLayout(){
+				 float k = this->DeviceDpi / 96.0f;
+				 this->SuspendLayout();
+				 this->AutoScaleMode = System::Windows::Forms::AutoScaleMode::None;
+				 this->ClientSize = System::Drawing::Size((int)(560 * k), (int)(520 * k));
+				 pLogo->SetBounds((int)(24 * k), (int)(22 * k), (int)(56 * k), (int)(56 * k));
+				 lVer->Font = gcnew System::Drawing::Font(L"Segoe UI Semibold", 16.0f);
+				 lVer->Text = L"KGB Archiver 2.2";
+				 lVer->Location = System::Drawing::Point((int)(94 * k), (int)(18 * k));
+				 lEdition->Text = getString("AboutEdition");
+				 lEdition->Font = gcnew System::Drawing::Font(L"Segoe UI", 10.0f);
+				 lEdition->Location = System::Drawing::Point((int)(96 * k), (int)(54 * k));
+				 lInfo->Text = getString("AboutAuthor") + L"  |  \u00A9 2005-2007\r\n" + getString("AboutLicense") + L"\r\n" + String::Format(getString("BuildDate"), gcnew String(__DATE__) + L" " + gcnew String(__TIME__));
+				 lInfo->Location = System::Drawing::Point((int)(96 * k), (int)(80 * k));
+				 tabControl1->SetBounds((int)(20 * k), (int)(142 * k), (int)(520 * k), (int)(310 * k));
+				 tabControl1->Anchor = (System::Windows::Forms::AnchorStyles)(System::Windows::Forms::AnchorStyles::Top | System::Windows::Forms::AnchorStyles::Bottom | System::Windows::Forms::AnchorStyles::Left | System::Windows::Forms::AnchorStyles::Right);
+				 tabControl1->Padding = System::Drawing::Point((int)(14 * k), (int)(6 * k));
+				 tDonations->Text = getString("Credits");
+				 tCredits->Text = getString("AboutCredits")->Replace(L"\r\n", L"\n")->Replace(L"\n", L"\r\n");
+				 tCredits->Select(0, 0);
+				 lHomepage->Location = System::Drawing::Point((int)(22 * k), (int)(472 * k));
+				 bOk->Size = System::Drawing::Size((int)(90 * k), (int)(30 * k));
+				 bOk->Location = System::Drawing::Point((int)(450 * k), (int)(466 * k));
+				 this->ResumeLayout(false);
+				 this->PerformLayout();
+			 }
 	private: System::Void About_Load(System::Object^  sender, System::EventArgs^  e) {
-				 lVer->Text = gcnew String(L"KGB Archiver 2 v") + Application::ProductVersion;
-				 bDonations->Navigate(IO::Path::GetDirectoryName(Application::ExecutablePath) + L"\\donations.htm");
+				 try{
+					 pLogo->Image = (gcnew System::Drawing::Icon(this->Icon, 64, 64))->ToBitmap();
+				 }catch(Exception ^){}
 			 }
 	private: System::Void lHomepage_LinkClicked(System::Object^  sender, System::Windows::Forms::LinkLabelLinkClickedEventArgs^  e) {
 				 { Diagnostics::ProcessStartInfo ^u = gcnew Diagnostics::ProcessStartInfo(L"http://kgbarchiver.sourceforge.net/"); u->UseShellExecute = true; Diagnostics::Process::Start(u); }

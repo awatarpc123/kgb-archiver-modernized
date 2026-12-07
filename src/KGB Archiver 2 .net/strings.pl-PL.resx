@@ -247,4 +247,46 @@
   <data name="DescLevelZSTD" xml:space="preserve">
     <value>Poziomy (od Minimalnego): poziomy Zstandard 1, 3, 5, 7, 9, 12, 15, 17, 19, 22.</value>
   </data>
+  <data name="ThemeMenu" xml:space="preserve">
+    <value>Motyw</value>
+  </data>
+  <data name="ThemeSystem" xml:space="preserve">
+    <value>Systemowy</value>
+  </data>
+  <data name="ThemeLight" xml:space="preserve">
+    <value>Jasny</value>
+  </data>
+  <data name="ThemeDark" xml:space="preserve">
+    <value>Ciemny</value>
+  </data>
+  <data name="ProjectPage" xml:space="preserve">
+    <value>Strona projektu</value>
+  </data>
+  <data name="Credits" xml:space="preserve">
+    <value>Autorzy</value>
+  </data>
+  <data name="AboutEdition" xml:space="preserve">
+    <value>Wersja zmodernizowana</value>
+  </data>
+  <data name="AboutAuthor" xml:space="preserve">
+    <value>Autor oryginału: Tomasz Pawlak</value>
+  </data>
+  <data name="AboutLicense" xml:space="preserve">
+    <value>Wolne oprogramowanie na licencji GNU General Public License (GPL).</value>
+  </data>
+  <data name="BuildDate" xml:space="preserve">
+    <value>Data kompilacji: {0}</value>
+  </data>
+  <data name="AboutCredits" xml:space="preserve">
+    <value>KGB Archiver 2 napisał Tomasz Pawlak (2005-2007). Ta edycja odświeża interfejs użytkownika, sposób budowania i silnik archiwów.
+
+Komponenty zewnętrzne:
+
+  Algorytmy kompresji PAQ1-PAQ8 - Matt Mahoney
+  Zstandard - Meta Platforms, Inc. i spółki powiązane (licencja BSD)
+  Algorytm szyfrowania AES - Chris Lomont
+  UPX - Markus Franz Xaver Johannes Oberhumer, Laszlo Molnar, John F. Reiser
+  Biblioteka ZipArchive - Artpol Software
+  Ikony - Segoe Fluent Icons (Microsoft)</value>
+  </data>
 </root>

@@ -23,6 +23,7 @@ namespace kgb2compressor {
 		fShutdown(void)
 		{
 			InitializeComponent();
+			KgbUi::Theme::Register(this);
 			//
 			//TODO: Add the constructor code here
 			//

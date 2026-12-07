@@ -5,6 +5,7 @@
 
 // TODO: reference additional headers your program requires here
 
+#include "../common/KgbUi.h"
 #include "Form1.h"
 //#include "settings.cpp"
 //#include "file_management.h"

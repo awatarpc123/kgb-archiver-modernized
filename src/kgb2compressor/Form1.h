@@ -29,6 +29,8 @@ namespace kgb2compressor {
 		{
 			loaded = false;
 			InitializeComponent();
+			buildLayout();
+			KgbUi::Theme::Register(this);
 			//
 			//TODO: Add the constructor code here
 			//
@@ -95,13 +97,13 @@ namespace kgb2compressor {
 		{
 			this->components = (gcnew System::ComponentModel::Container());
 			System::ComponentModel::ComponentResourceManager^  resources = (gcnew System::ComponentModel::ComponentResourceManager(Form1::typeid));
-			this->gFilename = (gcnew System::Windows::Forms::GroupBox());
+			this->gFilename = (gcnew KgbUi::KGroupBox());
 			this->lFilename = (gcnew System::Windows::Forms::Label());
-			this->gCurrentProgress = (gcnew System::Windows::Forms::GroupBox());
-			this->pCurrent = (gcnew System::Windows::Forms::ProgressBar());
-			this->gTotalProgress = (gcnew System::Windows::Forms::GroupBox());
-			this->pTotal = (gcnew System::Windows::Forms::ProgressBar());
-			this->gStatistics = (gcnew System::Windows::Forms::GroupBox());
+			this->gCurrentProgress = (gcnew KgbUi::KGroupBox());
+			this->pCurrent = (gcnew KgbUi::KProgressBar());
+			this->gTotalProgress = (gcnew KgbUi::KGroupBox());
+			this->pTotal = (gcnew KgbUi::KProgressBar());
+			this->gStatistics = (gcnew KgbUi::KGroupBox());
 			this->lRemaining = (gcnew System::Windows::Forms::Label());
 			this->lTime = (gcnew System::Windows::Forms::Label());
 			this->lRatio = (gcnew System::Windows::Forms::Label());
@@ -391,6 +393,88 @@ namespace kgb2compressor {
 
 		}
 #pragma endregion
+	//modern layout: a column of cards (file, progress bars, statistics as a two column grid) and a bottom row (priority, cancel, shutdown)
+	private: System::Windows::Forms::TableLayoutPanel ^statsTable;
+	private: System::Void onDpiChanged(System::Object^ sender, System::Windows::Forms::DpiChangedEventArgs^ e){
+				 //(positions are computed from DeviceDpi: also valid after the window moved to another monitor; deferred, so that the fonts are scaled already)
+				 this->BeginInvoke(gcnew System::Windows::Forms::MethodInvoker(this, &Form1::buildLayout));
+			 }
+	private: System::Void buildLayout(){
+				 float k = this->DeviceDpi / 96.0f;
+				 if(statsTable == nullptr)
+					 this->DpiChanged += gcnew System::Windows::Forms::DpiChangedEventHandler(this, &Form1::onDpiChanged);
+				 this->SuspendLayout();
+				 this->AutoScaleMode = System::Windows::Forms::AutoScaleMode::None;
+				 this->ClientSize = System::Drawing::Size((int)(420 * k), (int)(452 * k));
+				 int m = (int)(16 * k), w = (int)(388 * k), cw = w - (int)(24 * k);
+				 gFilename->SetBounds(m, m, w, (int)(54 * k));
+				 lFilename->SetBounds((int)(12 * k), (int)(26 * k), cw, (int)(20 * k));
+				 gCurrentProgress->SetBounds(m, (int)(80 * k), w, (int)(58 * k));
+				 pCurrent->SetBounds((int)(12 * k), (int)(30 * k), cw, (int)(16 * k));
+				 gTotalProgress->SetBounds(m, (int)(148 * k), w, (int)(58 * k));
+				 pTotal->SetBounds((int)(12 * k), (int)(30 * k), cw, (int)(16 * k));
+				 gStatistics->SetBounds(m, (int)(216 * k), w, (int)(154 * k));
+
+				 //statistics: label | value, values right aligned
+				 System::Windows::Forms::TableLayoutPanel ^t = statsTable;
+				 bool first = (t == nullptr);
+				 if(first) t = gcnew System::Windows::Forms::TableLayoutPanel();
+				 statsTable = t;
+				 t->SetBounds((int)(12 * k), (int)(28 * k), cw, (int)(118 * k));
+				 if(first){
+					 t->ColumnCount = 2;
+					 t->RowCount = 5;
+					 t->ColumnStyles->Add(gcnew System::Windows::Forms::ColumnStyle(System::Windows::Forms::SizeType::Percent, 62.0f));
+					 t->ColumnStyles->Add(gcnew System::Windows::Forms::ColumnStyle(System::Windows::Forms::SizeType::Percent, 38.0f));
+					 for(int r = 0; r < 5; ++r)
+						 t->RowStyles->Add(gcnew System::Windows::Forms::RowStyle(System::Windows::Forms::SizeType::Percent, 20.0f));
+				 }
+				 cli::array<System::Windows::Forms::Label^> ^names = gcnew cli::array<System::Windows::Forms::Label^>{label1, lProjectedDesc, label3, label4, label5};
+				 cli::array<System::Windows::Forms::Label^> ^vals = gcnew cli::array<System::Windows::Forms::Label^>{lBefore, lProjected, lRatio, lTime, lRemaining};
+				 for(int r = 0; r < 5; ++r){
+					 if(first){
+						 gStatistics->Controls->Remove(names[r]);
+						 gStatistics->Controls->Remove(vals[r]);
+						 names[r]->AutoSize = false; names[r]->Dock = System::Windows::Forms::DockStyle::Fill;
+						 names[r]->TextAlign = System::Drawing::ContentAlignment::MiddleLeft;
+						 names[r]->Margin = System::Windows::Forms::Padding(0);
+						 vals[r]->AutoSize = false; vals[r]->Dock = System::Windows::Forms::DockStyle::Fill;
+						 vals[r]->TextAlign = System::Drawing::ContentAlignment::MiddleRight;
+						 vals[r]->Margin = System::Windows::Forms::Padding(0);
+						 t->Controls->Add(names[r], 0, r);
+						 t->Controls->Add(vals[r], 1, r);
+					 }
+					 //(WinForms does not scale fonts with AutoScaleMode None: the values take the size of the form font)
+					 vals[r]->Font = gcnew System::Drawing::Font(L"Segoe UI Semibold", this->Font->Size);
+				 }
+				 if(first) gStatistics->Controls->Add(t);
+
+				 //bottom row
+				 label6->AutoSize = true;
+				 label6->Location = System::Drawing::Point(m, (int)(390 * k));
+				 cPriority->SetBounds(m + (int)(60 * k), (int)(386 * k), (int)(150 * k), (int)(28 * k));
+				 bCancel->SetBounds(m + w - (int)(100 * k), (int)(384 * k), (int)(100 * k), (int)(32 * k));
+				 cShutdown->Anchor = (System::Windows::Forms::AnchorStyles)(System::Windows::Forms::AnchorStyles::Top | System::Windows::Forms::AnchorStyles::Left);
+				 cShutdown->AutoSize = true;
+				 cShutdown->Location = System::Drawing::Point(m, (int)(422 * k));
+				 this->ResumeLayout(false);
+				 this->PerformLayout();
+			 }
+	//screenshot harness: fills the window with the numbers of a compression in progress
+	public: System::Void shotSample(bool started){
+				 lFilename->Text = L"Pictures/Holiday 2026/IMG_20261103_182005.jpg";
+				 pCurrent->Value = started ? 64 : 0;
+				 pTotal->Value = started ? 37 : 0;
+				 lBefore->Text = L"256.4MB";
+				 lProjectedDesc->Text = L"Archive size:";
+				 lProjected->Text = started ? L"61.8MB" : L"?";
+				 lRatio->Text = started ? L"24.1%" : L"?";
+				 lTime->Text = started ? L"00:02:41" : L"00:00:00";
+				 lRemaining->Text = started ? L"00:04:35" : L"--:--:--";
+				 this->Text = started ? L"37.4% compressing..." : L"KGB Archiver 2";
+				 pThis = Diagnostics::Process::GetCurrentProcess();
+				 cPriority->SelectedIndex = 2;
+			 }
 	private: clock_t BalloonTipTime;
 	private: System::Void Form1_Load(System::Object^  sender, System::EventArgs^  e) {
 				 this->DialogResult = System::Windows::Forms::DialogResult::Cancel;
@@ -399,7 +483,7 @@ namespace kgb2compressor {
 				 pThis->PriorityBoostEnabled = true;
 				 cPriority->SelectedIndex = 2;
 				 BalloonTipTime = clock();
-				 iTray->Visible = true;
+				 iTray->Visible = !KgbUi::Pal::Offscreen;   //(test hook: no tray icon / balloons off-screen)
 
 				 loaded = true;
 			 }
@@ -414,7 +498,7 @@ private: System::Void cPriority_SelectedIndexChanged(System::Object^  sender, Sy
 		 }
 private: System::Void iTray_MouseMove(System::Object^  sender, System::Windows::Forms::MouseEventArgs^  e) {
 			 if(clock()-BalloonTipTime > 1000){
-				 iTray->ShowBalloonTip(1000);
+				 if(!KgbUi::Pal::Offscreen) iTray->ShowBalloonTip(1000);
 				 BalloonTipTime = clock();
 			 }
 		 }

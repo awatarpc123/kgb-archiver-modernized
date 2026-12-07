@@ -261,7 +261,7 @@ namespace kgb2compressor {
 			compressStatus.done_cur = 0;
 			
 			if(!zip.AddNewFile(cmsi.files[i].name, cmsi.algoMode)){
-				System::Windows::Forms::MessageBox::Show(getString("AccessDeniedSkipping"), L"KGB Archiver");
+				KgbUi::Pal::Box(getString("AccessDeniedSkipping"), L"KGB Archiver");
 			}
 
 			zip.GetFileInfo(header, i);
@@ -452,6 +452,41 @@ DWORD WINAPI deleteArchive(LPVOID lpParam){
 	return 0;
 }
 
+#undef ExtractAssociatedIcon
+//screenshot harness (see --kgb-screenshots in main): every window of this program with sample numbers
+static int runScreenshots(String ^outdir, int dpi){
+	KgbUi::Pal::Offscreen = true;   //nothing on the visible screen, no focus changes
+	KgbUi::Shots::OutDir = outdir;
+	KgbUi::Shots::App = L"compressor";
+	KgbUi::Shots::SimDpi = dpi;
+	IO::Directory::CreateDirectory(outdir);
+	String ^lang = Environment::GetEnvironmentVariable(L"KGB_LANG");
+	if(lang != nullptr && lang->ToLowerInvariant() == L"pl"){
+		try{ Thread::CurrentThread::get()->CurrentUICulture = gcnew CultureInfo(0x0415); }catch(Exception ^){}
+	}
+	Form1 ^f = gcnew Form1();
+	f->shotSample(true);
+	KgbUi::Shots::Capture(f, L"progress");
+	f = gcnew Form1();
+	f->shotSample(false);
+	KgbUi::Shots::Capture(f, L"progress_start");
+	overwrite ^o = gcnew overwrite();
+	o->gExisting->Text = o->gExisting->Text->TrimEnd() + L" holiday.jpg";
+	try{
+		String ^tmp = IO::Path::Combine(Environment::GetEnvironmentVariable(L"TEMP"), L"kgb_shot_holiday.jpg");
+		if(!IO::File::Exists(tmp)) IO::File::WriteAllBytes(tmp, gcnew cli::array<unsigned char>(16));
+		o->pExisting->Image = System::Drawing::Icon::ExtractAssociatedIcon(tmp)->ToBitmap();
+		o->pNew->Image = o->pExisting->Image;
+	}catch(Exception ^){}
+	o->lExistSize->Text = L"3.3MB";
+	o->lExistModified->Text = L"2026-11-28 09:41";
+	o->lNewSize->Text = L"3.4MB";
+	o->lNewModified->Text = L"2026-12-06 21:02";
+	KgbUi::Shots::Capture(o, L"overwrite");
+	KgbUi::Shots::Capture(gcnew fShutdown(), L"shutdown");
+	return 0;
+}
+
 [STAThreadAttribute]
 int main(cli::array<System::String ^> ^args)
 {
@@ -460,6 +495,27 @@ int main(cli::array<System::String ^> ^args)
 	Application::SetHighDpiMode(HighDpiMode::PerMonitorV2);
 	Application::EnableVisualStyles();
 	Application::SetCompatibleTextRenderingDefault(false); 
+
+	//hidden switch for the review screenshots: --kgb-screenshots <outdir> [--dpi <n>]; touches no settings, does not compress anything
+	for(int i = 0; i < args->Length; ++i){
+		if(args[i] == L"--kgb-screenshots" && i + 1 < args->Length){
+			int dpi = 0;
+			for(int j = 0; j + 1 < args->Length; ++j)
+				if(args[j] == L"--dpi")
+					Int32::TryParse(args[j + 1], dpi);
+			KgbUi::Theme::Init(0); //KGB_THEME=light|dark decides, no registry access
+			return runScreenshots(args[i + 1], dpi);
+		}
+	}
+
+	//theme: the same setting as the main application (read only), KGB_THEME=light|dark wins
+	{
+		int skin = 0;
+		try{
+			skin = (int)Registry::GetValue("HKEY_CURRENT_USER\\Software\\KGB Archiver 2", "skin", 0);
+		}catch(Exception ^){}
+		KgbUi::Theme::Init(skin);
+	}
 
 	// Create the main window and run it
 	//Application::Run(gcnew Form1());
@@ -526,7 +582,7 @@ int main(cli::array<System::String ^> ^args)
 								else
 									inputs.push_back(make_pair(toW(s->Substring(0, s->Length-1)), true));
 							}
-						}catch(Exception ^e){System::Windows::Forms::MessageBox::Show(e->ToString());}
+						}catch(Exception ^e){KgbUi::Pal::Box(e->ToString());}
 					}else{ //decompress or test
 						try{
 							while(1){
@@ -536,7 +592,7 @@ int main(cli::array<System::String ^> ^args)
 									break;
 								cmsi.files2decompress.push_back((wchar_t*)Runtime::InteropServices::Marshal::StringToHGlobalUni(s).ToPointer());
 							}
-						}catch(Exception ^e){System::Windows::Forms::MessageBox::Show(e->ToString());}
+						}catch(Exception ^e){KgbUi::Pal::Box(e->ToString());}
 					}
 					delete strReader;
 					//delete s;
@@ -575,7 +631,7 @@ int main(cli::array<System::String ^> ^args)
 	}
 
 	if(cmsi.archiveName.length() == 0 || (mode == 0 && cmsi.files.size() == 0 && cmsi.sources.size() == 0) || (mode == 1 && cmsi.destination.length() == 0)){ //|| (mode == 2 && cmsi.archiveName.length() == 0) - no needed
-		MessageBox::Show(getString("WrongArguments"), L"KGB Archiver 2");
+		KgbUi::Pal::Box(getString("WrongArguments"), L"KGB Archiver 2");
 		return 0;
 	}
 
@@ -585,7 +641,7 @@ int main(cli::array<System::String ^> ^args)
 		else if(isZIPArchive(cmsi.archiveName))
 			format = FORMAT_ZIP;
 		else{
-			MessageBox::Show(getString("UnrecognizedArch"), L"KGB Archiver 2");
+			KgbUi::Pal::Box(getString("UnrecognizedArch"), L"KGB Archiver 2");
 			return 0;
 		}
 	}
@@ -616,7 +672,7 @@ int main(cli::array<System::String ^> ^args)
 						//MessageBox::Show(gcnew String(tmp));
 						err = NULL;
 						if(CreateDirectory(tmp, NULL) == NULL && (err=GetLastError()) != ERROR_ALREADY_EXISTS){
-							MessageBox::Show(getString("CannotCreateExtractDir"), L"KGB Archiver 2");
+							KgbUi::Pal::Box(getString("CannotCreateExtractDir"), L"KGB Archiver 2");
 							return 0;
 						}
 					}
@@ -673,7 +729,7 @@ int main(cli::array<System::String ^> ^args)
 		if(mode==0)
 			DeleteFile(destination.c_str());*/
 
-		MessageBox::Show(getString("Aborted"), "KGB Archiver 2");
+		KgbUi::Pal::Box(getString("Aborted"), "KGB Archiver 2");
 	}else{
 		GetExitCodeThread(hThread, &exitCode);
 		switch(exitCode){
@@ -684,7 +740,7 @@ int main(cli::array<System::String ^> ^args)
 						list += L"\n" + gcnew String(cmsi.skippedPaths[k].c_str());
 					if(cmsi.skippedPaths.size() > 10)
 						list += L"\n...";
-					MessageBox::Show(String::Format(getString("V3Skipped"), cmsi.skippedPaths.size()) + list, L"KGB Archiver 2");
+					KgbUi::Pal::Box(String::Format(getString("V3Skipped"), cmsi.skippedPaths.size()) + list, L"KGB Archiver 2");
 				}
 				fMain2 = gcnew Form1;
 				//fMain->iTray = gcnew NotifyIcon;
@@ -703,7 +759,7 @@ int main(cli::array<System::String ^> ^args)
 				else
 					fMain2->iTray->BalloonTipText = String::Format(getString("DoneTestingBallonTip"), gcnew String(cmsi.archiveName.c_str()));
 				//System::Windows::Forms::MessageBox::Show("2");
-				fMain2->iTray->ShowBalloonTip(7500);
+				if(!KgbUi::Pal::Offscreen) fMain2->iTray->ShowBalloonTip(7500);
 				
 				if(openDir)
 					ShellExecute(0, L"open", cmsi.destination.c_str(), L"", cmsi.destination.c_str(), SW_SHOW);
@@ -723,19 +779,19 @@ int main(cli::array<System::String ^> ^args)
 				fMain2->iTray->Visible = false;
 				
 				break;
-			case KGB_ERROR_WRONG_PASSWORD: MessageBox::Show(getString("WrongPasswd"), L"KGB Archiver 2"); break;
-			case KGB_ERROR_BROKEN_ARCHIVE: MessageBox::Show(getString("BrokenArch"), L"KGB Archiver 2"); break;
-			case KGB_ERROR_SFX_NOT_FOUND: MessageBox::Show(getString("SFXNotFound"), L"KGB Archiver 2"); break;
-			case ZIP_ERROR_BROKEN_ARCHIVE_OR_PASS: MessageBox::Show(getString("BrokenArchOrPasswd"), L"KGB Archiver 2"); break; 
+			case KGB_ERROR_WRONG_PASSWORD: KgbUi::Pal::Box(getString("WrongPasswd"), L"KGB Archiver 2"); break;
+			case KGB_ERROR_BROKEN_ARCHIVE: KgbUi::Pal::Box(getString("BrokenArch"), L"KGB Archiver 2"); break;
+			case KGB_ERROR_SFX_NOT_FOUND: KgbUi::Pal::Box(getString("SFXNotFound"), L"KGB Archiver 2"); break;
+			case ZIP_ERROR_BROKEN_ARCHIVE_OR_PASS: KgbUi::Pal::Box(getString("BrokenArchOrPasswd"), L"KGB Archiver 2"); break; 
 			case ERROR_ACCESS_DENIED:
-			case ERROR_SHARING_VIOLATION: MessageBox::Show(getString("AccessDenied"), L"KGB Archiver 2"); break; //occurs sometimes on vista 
-			case ERROR_INTERNAL: MessageBox::Show(getString("InternalError"), L"KGB Archiver 2"); break;
+			case ERROR_SHARING_VIOLATION: KgbUi::Pal::Box(getString("AccessDenied"), L"KGB Archiver 2"); break; //occurs sometimes on vista 
+			case ERROR_INTERNAL: KgbUi::Pal::Box(getString("InternalError"), L"KGB Archiver 2"); break;
 			default:
 				if(v3ErrorText(exitCode) != nullptr){
-					MessageBox::Show(v3ErrorText(exitCode), L"KGB Archiver 2");
+					KgbUi::Pal::Box(v3ErrorText(exitCode), L"KGB Archiver 2");
 					break;
 				}
-				MessageBox::Show(getString("UndefiniedError") + String::Format(L"{0}", exitCode)); break;
+				KgbUi::Pal::Box(getString("UndefiniedError") + String::Format(L"{0}", exitCode)); break;
 		}
 
 	}

@@ -25,6 +25,7 @@ namespace KGBArchiver2net {
 		Options(void)
 		{
 			InitializeComponent();
+			KgbUi::Theme::Register(this);
 			//
 			//TODO: Add the constructor code here
 			//
@@ -76,14 +77,14 @@ namespace KGBArchiver2net {
 		void InitializeComponent(void)
 		{
 			System::ComponentModel::ComponentResourceManager^  resources = (gcnew System::ComponentModel::ComponentResourceManager(Options::typeid));
-			this->tMain = (gcnew System::Windows::Forms::TabControl());
+			this->tMain = (gcnew KgbUi::KTabControl());
 			this->tGeneral = (gcnew System::Windows::Forms::TabPage());
 			this->nRecentItemsCount = (gcnew System::Windows::Forms::NumericUpDown());
 			this->lRecentItemsCount = (gcnew System::Windows::Forms::Label());
 			this->cSaveState = (gcnew System::Windows::Forms::CheckBox());
 			this->bCheckNow = (gcnew System::Windows::Forms::Button());
 			this->cUpdate = (gcnew System::Windows::Forms::CheckBox());
-			this->groupBox1 = (gcnew System::Windows::Forms::GroupBox());
+			this->groupBox1 = (gcnew KgbUi::KGroupBox());
 			this->cLang = (gcnew System::Windows::Forms::ComboBox());
 			this->tFileManager = (gcnew System::Windows::Forms::TabPage());
 			this->cFileGroups = (gcnew System::Windows::Forms::CheckBox());
@@ -92,7 +93,7 @@ namespace KGBArchiver2net {
 			this->tShellExtension = (gcnew System::Windows::Forms::TabPage());
 			this->cExtractTo = (gcnew System::Windows::Forms::CheckBox());
 			this->cCompressTo = (gcnew System::Windows::Forms::CheckBox());
-			this->groupBox2 = (gcnew System::Windows::Forms::GroupBox());
+			this->groupBox2 = (gcnew KgbUi::KGroupBox());
 			this->clAssoc = (gcnew System::Windows::Forms::CheckedListBox());
 			this->bOK = (gcnew System::Windows::Forms::Button());
 			this->bCancel = (gcnew System::Windows::Forms::Button());
@@ -364,6 +365,9 @@ namespace KGBArchiver2net {
 				 checkForUpdates();
 			 }
 private: System::Void Options_Load(System::Object^  sender, System::EventArgs^  e) {
+			 //the update check was removed (its server is gone): hide its controls, the stored setting is left untouched
+			 cUpdate->Visible = false;
+			 bCheckNow->Visible = false;
 			 cFileGroups->Enabled = LOBYTE(LOWORD(GetVersion()))*10 + HIBYTE(LOWORD(GetVersion())) >= 51; /*XP/Vista*/
 		 }
 };

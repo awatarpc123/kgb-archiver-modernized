@@ -23,6 +23,7 @@ namespace KGBArchiver2net {
 		information(void)
 		{
 			InitializeComponent();
+			KgbUi::Theme::Register(this);
 			//
 			//TODO: Add the constructor code here
 			//
@@ -78,14 +79,14 @@ namespace KGBArchiver2net {
 			this->lType = (gcnew System::Windows::Forms::Label());
 			this->label3 = (gcnew System::Windows::Forms::Label());
 			this->lVersion = (gcnew System::Windows::Forms::Label());
-			this->gMain = (gcnew System::Windows::Forms::GroupBox());
+			this->gMain = (gcnew KgbUi::KGroupBox());
 			this->lPassword = (gcnew System::Windows::Forms::Label());
 			this->label9 = (gcnew System::Windows::Forms::Label());
 			this->lLevel = (gcnew System::Windows::Forms::Label());
 			this->label8 = (gcnew System::Windows::Forms::Label());
 			this->lAlgorithm = (gcnew System::Windows::Forms::Label());
 			this->label7 = (gcnew System::Windows::Forms::Label());
-			this->gFiles = (gcnew System::Windows::Forms::GroupBox());
+			this->gFiles = (gcnew KgbUi::KGroupBox());
 			this->lRatio = (gcnew System::Windows::Forms::Label());
 			this->label6 = (gcnew System::Windows::Forms::Label());
 			this->lCompressed = (gcnew System::Windows::Forms::Label());
