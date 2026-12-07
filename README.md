@@ -61,6 +61,41 @@ kgb2_console -l archiwum    (lista)        kgb2_console -v archiwum    (test)
 `-a` algorytm 0–9, `-m` tryb 0–9, `-t` wątki (0 = auto), `-b` rozmiar bloku w MiB, `-c` stary format,
 `-s` archiwum samorozpakowujące. Przykład: `kgb2_console -a9 -m5 kopia.kgb "C:\Moje dokumenty\"`.
 
+### Linux
+
+Na Linuksie (x86-64) działa wersja konsolowa `kgb`, z tymi samymi opcjami co `kgb2_console`. Czyta i zapisuje archiwa
+KGB2 (algorytmy 0–6, 7 z `-c`) i KGB3 (7, 8, 9) zgodne z wersją dla Windows. Archiwa samorozpakowujące (`-s`) i
+interfejs graficzny istnieją tylko na Windows; `kgb -s` kończy się komunikatem o błędzie.
+
+* **Debian, Ubuntu:** pobierz `kgb_2.2.1-1_amd64.deb` z zakładki [Releases](../../releases) i zainstaluj:
+  `sudo apt install ./kgb_2.2.1-1_amd64.deb`.
+* **Arch Linux:** pakiet `kgb-archiver` w AUR (`yay -S kgb-archiver`). Plik `packaging/aur/PKGBUILD` jest w
+  repozytorium.
+* **Ze źródeł:** potrzebne są CMake, kompilator C++17 i nagłówki OpenSSL (`libssl-dev`). Trzeba mieć procesor x86-64.
+
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+sudo cmake --install build                # /usr/local/bin/kgb, man kgb
+bash linux/tests/run.sh build/linux/kgb    # testy (potrzebny python3)
+```
+
+```sh
+kgb -a9 -m3 kopia.kgb Dokumenty/ zdjecie.jpg    # kompresja (Zstandard); katalogi są pakowane rekurencyjnie
+kgb -a7 -p tajne.kgb notatki/                   # PAQ7, hasło wpisywane bez echa (KGB3: AES-256-GCM)
+kgb -l kopia.kgb                                # lista
+kgb -v kopia.kgb                                # test
+kgb -ddocelowy kopia.kgb                        # rozpakowanie do katalogu "docelowy"
+```
+
+Różnice w stosunku do Windows: nazwy plików są w UTF-8, w archiwum zapisywane jako UTF-16 ze znakiem `\`
+jako separatorem, jak w programie dla Windows. Prawa dostępu (poza flagą tylko do odczytu), właściciele i dowiązania
+symboliczne nie są zapisywane; dowiązania napotkane w katalogu są pomijane z ostrzeżeniem, podobnie nazwy, których
+nie da się zapisać (np. zawierające `:` albo `\`). Przy rozpakowaniu ścieżki bezwzględne, litery dysków i
+`..` w archiwum są odrzucane, a istniejące dowiązanie w katalogu docelowym nigdy nie jest wykonywane. Stary format
+KGB2 nie przechowuje katalogów, a hasło ze znakami spoza ASCII zapisuje inaczej niż Windows (tam strona kodowa ANSI),
+więc takie archiwum KGB2 trzeba rozpakować hasłem ASCII albo użyć KGB3.
+
 ### Budowanie ze źródeł
 
 Wymagane: Visual Studio 2026 (v18) z C++ i C++/CLI (.NET), Windows SDK 10.0.26100.
@@ -138,6 +173,41 @@ kgb2_console -l archive     (list)         kgb2_console -v archive     (test)
 
 `-a` algorithm 0–9, `-m` mode 0–9, `-t` threads (0 = auto), `-b` block size in MiB, `-c` old format,
 `-s` self-extracting archive. Example: `kgb2_console -a9 -m5 backup.kgb "C:\My documents\"`.
+
+### Linux
+
+On Linux (x86-64) the console version `kgb` has the same options as `kgb2_console`. It reads and writes KGB2
+(algorithms 0–6, and 7 with `-c`) and KGB3 (7, 8, 9) archives compatible with the Windows version. Self-extracting
+archives (`-s`) and the graphical interface exist only on Windows; `kgb -s` stops with an error message.
+
+* **Debian, Ubuntu:** download `kgb_2.2.1-1_amd64.deb` from [Releases](../../releases) and install it:
+  `sudo apt install ./kgb_2.2.1-1_amd64.deb`.
+* **Arch Linux:** the `kgb-archiver` package in the AUR (`yay -S kgb-archiver`). `packaging/aur/PKGBUILD` is in the
+  repository.
+* **From source:** needs CMake, a C++17 compiler and the OpenSSL headers (`libssl-dev`). The CPU must be x86-64.
+
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+sudo cmake --install build                # /usr/local/bin/kgb, man kgb
+bash linux/tests/run.sh build/linux/kgb    # tests (needs python3)
+```
+
+```sh
+kgb -a9 -m3 backup.kgb Documents/ photo.jpg     # compress (Zstandard); directories are archived recursively
+kgb -a7 -p secret.kgb notes/                    # PAQ7, password typed without echo (KGB3: AES-256-GCM)
+kgb -l backup.kgb                               # list
+kgb -v backup.kgb                               # test
+kgb -ddestination backup.kgb                    # extract into the directory "destination"
+```
+
+Differences from Windows: file names are UTF-8 on disk and stored as UTF-16 with `\` as the separator, as in
+the Windows program. Permissions (except the read-only flag), owners and symbolic links are not stored; symbolic links
+found inside a directory are skipped with a warning, and so are names that cannot be stored (for example with `:` or
+`\`). On extraction, absolute paths, drive letters and `..` in the archive are rejected, and an existing
+symbolic link in the destination is never followed. The old KGB2 format has no directories, and it encodes a
+password with non-ASCII characters differently than Windows does (ANSI code page), so such a KGB2 archive has to be
+extracted with an ASCII password, or use KGB3.
 
 ### Building from source
 
