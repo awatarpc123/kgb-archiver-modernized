@@ -232,4 +232,13 @@ Czas dekompresji:	{1}</value>
   <data name="V3Skipped" xml:space="preserve">
     <value>Nie udało się odczytać {0} elementów, pominięto je w archiwum:</value>
   </data>
+  <data name="TitleCompress" xml:space="preserve">
+    <value>kompresja</value>
+  </data>
+  <data name="TitleDecompress" xml:space="preserve">
+    <value>dekompresja</value>
+  </data>
+  <data name="TitleTest" xml:space="preserve">
+    <value>testowanie</value>
+  </data>
 </root>

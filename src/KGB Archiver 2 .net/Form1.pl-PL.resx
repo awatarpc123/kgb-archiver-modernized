@@ -1020,4 +1020,34 @@
         /////wAA
 </value>
   </data>
+  <data name="mShellOpen.Text" xml:space="preserve">
+    <value>Otwórz</value>
+  </data>
+  <data name="mShellCompress.Text" xml:space="preserve">
+    <value>Kompresuj</value>
+  </data>
+  <data name="mShellCreateDir.Text" xml:space="preserve">
+    <value>Utwórz katalog</value>
+  </data>
+  <data name="mShellCut.Text" xml:space="preserve">
+    <value>Wytnij</value>
+  </data>
+  <data name="mShellCopy.Text" xml:space="preserve">
+    <value>Kopiuj</value>
+  </data>
+  <data name="mShellPaste.Text" xml:space="preserve">
+    <value>Wklej</value>
+  </data>
+  <data name="mShellRename.Text" xml:space="preserve">
+    <value>Zmień nazwę</value>
+  </data>
+  <data name="mShellDelete.Text" xml:space="preserve">
+    <value>Usuń</value>
+  </data>
+  <data name="mShellWipe.Text" xml:space="preserve">
+    <value>Wymaż</value>
+  </data>
+  <data name="mShellProperties.Text" xml:space="preserve">
+    <value>Właściwości</value>
+  </data>
 </root>

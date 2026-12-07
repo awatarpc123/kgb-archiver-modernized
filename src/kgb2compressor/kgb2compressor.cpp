@@ -143,7 +143,7 @@ public:
 				//fMain->pTotal->Maximum = compressStatus.uncompressed_all;
 				fMain->pTotal->Value = compressStatus.done_all*100/compressStatus.uncompressed_all;
 
-				fMain->Text = String::Format(L"{0:F1}% {1}...", (float)(compressStatus.done_all*1000/compressStatus.uncompressed_all)/10.0f, (mode==0 ? L"compressing" : (mode==1 ? L"decompressing" : L"testing")));
+				fMain->Text = String::Format(L"{0:F1}% {1}...", (float)(compressStatus.done_all*1000/compressStatus.uncompressed_all)/10.0f, getString(mode==0 ? "TitleCompress" : (mode==1 ? "TitleDecompress" : "TitleTest")));
 				fMain->iTray->Text = fMain->Text;
 				fMain->iTray->BalloonTipTitle = fMain->Text;
 				
@@ -466,9 +466,12 @@ static int runScreenshots(String ^outdir, int dpi){
 	}
 	Form1 ^f = gcnew Form1();
 	f->shotSample(true);
+	f->lProjectedDesc->Text = getString("ProjectedSize");
+	f->Text = String::Format(L"37.4% {0}...", getString("TitleCompress"));
 	KgbUi::Shots::Capture(f, L"progress");
 	f = gcnew Form1();
 	f->shotSample(false);
+	f->lProjectedDesc->Text = getString("ProjectedSize");
 	KgbUi::Shots::Capture(f, L"progress_start");
 	overwrite ^o = gcnew overwrite();
 	o->gExisting->Text = o->gExisting->Text->TrimEnd() + L" holiday.jpg";

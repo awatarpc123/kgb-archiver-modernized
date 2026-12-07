@@ -85,6 +85,16 @@ namespace KGBArchiver2net {
 		}
 		static void PostAbout(Form ^f){ f->Refresh(); }
 
+		//the language list as the real application fills it (mOptions_Click): the culture folders next to the exe
+		static void FillLanguages(Options ^o){
+			ArrayList ^languages = getLanguages();
+			for(int i = 0; i < languages->Count; ++i)
+				o->cLang->Items->Add(dynamic_cast<CultureInfo^>(languages[i])->NativeName);
+			CultureInfo ^ci;
+			try{ ci = gcnew CultureInfo(settings::general::language); }catch(Exception ^){ ci = gcnew CultureInfo(0x09); }
+			o->cLang->Text = ci->NativeName;
+		}
+
 		static int Run(String ^outdir, int dpi){
 			KgbUi::Pal::Offscreen = true;   //nothing on the visible screen, no focus changes
 			KgbUi::Shots::OutDir = outdir;
@@ -130,6 +140,7 @@ namespace KGBArchiver2net {
 			//options (three tabs)
 			for(int page = 0; page < 3; ++page){
 				Options ^o = gcnew Options();
+				FillLanguages(o);
 				Action<Form^> ^act;
 				if(page == 0) act = gcnew Action<Form^>(&Shooter::PostOptions);
 				else if(page == 1) act = gcnew Action<Form^>(&Shooter::PostOptions2);

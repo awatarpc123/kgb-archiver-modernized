@@ -52,6 +52,7 @@ namespace KGBArchiver2net {
 	private: System::Windows::Forms::Label^  lInfo;
 	private: System::Windows::Forms::TabPage^  tLicense;
 	private: System::Windows::Forms::LinkLabel^  lHomepage;
+	private: System::Windows::Forms::LinkLabel^  lOriginal;
 	private: System::Windows::Forms::Button^  bOk;
 	private: System::Windows::Forms::TextBox^  textBox1;
 
@@ -223,7 +224,7 @@ namespace KGBArchiver2net {
 				 float k = this->DeviceDpi / 96.0f;
 				 this->SuspendLayout();
 				 this->AutoScaleMode = System::Windows::Forms::AutoScaleMode::None;
-				 this->ClientSize = System::Drawing::Size((int)(560 * k), (int)(520 * k));
+				 this->ClientSize = System::Drawing::Size((int)(560 * k), (int)(540 * k));
 				 pLogo->SetBounds((int)(24 * k), (int)(22 * k), (int)(56 * k), (int)(56 * k));
 				 lVer->Font = gcnew System::Drawing::Font(L"Segoe UI Semibold", 16.0f);
 				 lVer->Text = L"KGB Archiver 2.2";
@@ -239,9 +240,21 @@ namespace KGBArchiver2net {
 				 tDonations->Text = getString("Credits");
 				 tCredits->Text = getString("AboutCredits")->Replace(L"\r\n", L"\n")->Replace(L"\n", L"\r\n");
 				 tCredits->Select(0, 0);
-				 lHomepage->Location = System::Drawing::Point((int)(22 * k), (int)(472 * k));
+				 //the project page and the original project (SourceForge); the link is the URL part of the text
+				 if(lOriginal == nullptr){
+					 lOriginal = gcnew System::Windows::Forms::LinkLabel();
+					 lOriginal->Name = L"lOriginal";
+					 lOriginal->TabStop = true;
+					 this->Controls->Add(lOriginal);
+					 lOriginal->LinkClicked += gcnew System::Windows::Forms::LinkLabelLinkClickedEventHandler(this, &About::lHomepage_LinkClicked);
+				 }
+				 setLink(lHomepage, getString("AboutProjectPage"), L"https://github.com/awatarpc123/kgb-archiver-modernized");
+				 setLink(lOriginal, getString("AboutOriginalPage"), L"https://sourceforge.net/projects/kgbarchiver/");
+				 lHomepage->AutoSize = true; lOriginal->AutoSize = true;
+				 lHomepage->Location = System::Drawing::Point((int)(22 * k), (int)(464 * k));
+				 lOriginal->Location = System::Drawing::Point((int)(22 * k), (int)(490 * k));
 				 bOk->Size = System::Drawing::Size((int)(90 * k), (int)(30 * k));
-				 bOk->Location = System::Drawing::Point((int)(450 * k), (int)(466 * k));
+				 bOk->Location = System::Drawing::Point((int)(450 * k), (int)(490 * k));
 				 this->ResumeLayout(false);
 				 this->PerformLayout();
 			 }
@@ -250,8 +263,17 @@ namespace KGBArchiver2net {
 					 pLogo->Image = (gcnew System::Drawing::Icon(this->Icon, 64, 64))->ToBitmap();
 				 }catch(Exception ^){}
 			 }
+	private: System::Void setLink(System::Windows::Forms::LinkLabel ^l, String ^format, String ^url){
+				 int pos = format->IndexOf(L"{0}");
+				 l->Text = String::Format(format, url);
+				 l->Links->Clear();
+				 l->Links->Add(pos < 0 ? 0 : pos, url->Length, url);
+			 }
 	private: System::Void lHomepage_LinkClicked(System::Object^  sender, System::Windows::Forms::LinkLabelLinkClickedEventArgs^  e) {
-				 { Diagnostics::ProcessStartInfo ^u = gcnew Diagnostics::ProcessStartInfo(L"http://kgbarchiver.sourceforge.net/"); u->UseShellExecute = true; Diagnostics::Process::Start(u); }
+				 String ^url = dynamic_cast<String^>(e->Link->LinkData);
+				 if(url != nullptr && url->StartsWith(L"https://")){
+					 Diagnostics::ProcessStartInfo ^u = gcnew Diagnostics::ProcessStartInfo(url); u->UseShellExecute = true; Diagnostics::Process::Start(u);
+				 }
 			 }
 };
 }

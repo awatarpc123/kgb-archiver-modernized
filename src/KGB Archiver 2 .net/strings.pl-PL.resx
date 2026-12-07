@@ -285,8 +285,13 @@ Komponenty zewnętrzne:
   Algorytmy kompresji PAQ1-PAQ8 - Matt Mahoney
   Zstandard - Meta Platforms, Inc. i spółki powiązane (licencja BSD)
   Algorytm szyfrowania AES - Chris Lomont
-  UPX - Markus Franz Xaver Johannes Oberhumer, Laszlo Molnar, John F. Reiser
-  Biblioteka ZipArchive - Artpol Software
+  Biblioteka ZipArchive - Tadeusz Dracz (Artpol Software)
   Ikony - Segoe Fluent Icons (Microsoft)</value>
+  </data>
+  <data name="AboutProjectPage" xml:space="preserve">
+    <value>Strona projektu: {0}</value>
+  </data>
+  <data name="AboutOriginalPage" xml:space="preserve">
+    <value>Oryginalny projekt: {0}</value>
   </data>
 </root>

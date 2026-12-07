@@ -368,6 +368,13 @@ private: System::Void Options_Load(System::Object^  sender, System::EventArgs^  
 			 //the update check was removed (its server is gone): hide its controls, the stored setting is left untouched
 			 cUpdate->Visible = false;
 			 bCheckNow->Visible = false;
+			 //close the gap: the controls under the check box move up by its row
+			 int gap = cSaveState->Top - cUpdate->Top;
+			 if(gap > 0){
+				 cSaveState->Top -= gap;
+				 lRecentItemsCount->Top -= gap;
+				 nRecentItemsCount->Top -= gap;
+			 }
 			 cFileGroups->Enabled = LOBYTE(LOWORD(GetVersion()))*10 + HIBYTE(LOWORD(GetVersion())) >= 51; /*XP/Vista*/
 		 }
 };

@@ -1009,7 +1009,7 @@ private: System::Windows::Forms::ToolStripSplitButton^  bForward;
 				 setIcons();
 
 				 lastCol = -1;
-				 splitContainer1->SplitterDistance = KgbUi::Pal::S(210);
+				 splitContainer1->SplitterDistance = KgbUi::Pal::S(250);
 
 				 Form1_Resize(nullptr, EventArgs::Empty);
 
@@ -2591,7 +2591,7 @@ private: System::Void mTest_Click(System::Object^  sender, System::EventArgs^  e
 			 delete psi;
 		 }
 private: System::Void homepageToolStripMenuItem_Click(System::Object^  sender, System::EventArgs^  e) {
-			 { Diagnostics::ProcessStartInfo ^u = gcnew Diagnostics::ProcessStartInfo(L"http://kgbarchiver.sourceforge.net/"); u->UseShellExecute = true; Diagnostics::Process::Start(u); }
+			 { Diagnostics::ProcessStartInfo ^u = gcnew Diagnostics::ProcessStartInfo(L"https://github.com/awatarpc123/kgb-archiver-modernized"); u->UseShellExecute = true; Diagnostics::Process::Start(u); }
 		 }
 private: System::Void mPaste_Click(System::Object^  sender, System::EventArgs^  e) {
 			 pStatus->Value = 0;

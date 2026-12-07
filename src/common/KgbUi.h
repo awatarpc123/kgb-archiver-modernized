@@ -479,7 +479,27 @@ namespace KgbUi {
 				return cp;
 			}
 		}
-		virtual void OnHandleCreated(EventArgs ^e) override { ProgressBar::OnHandleCreated(e); timer->Start(); }
+		//the native control puts WS_EX_STATICEDGE back from time to time (theme / DPI changes): a 1px sunken frame, grey at the
+		//top/left and white at the bottom/right, ugly in dark mode. It is removed again whenever the frame is calculated or painted.
+		void DropEdge(){
+			if(!IsHandleCreated) return;
+			::HWND h = (::HWND)Handle.ToPointer();
+			LONG_PTR ex = GetWindowLongPtr(h, GWL_EXSTYLE);
+			if(ex & (WS_EX_STATICEDGE | WS_EX_CLIENTEDGE)){
+				SetWindowLongPtr(h, GWL_EXSTYLE, ex & ~(LONG_PTR)(WS_EX_STATICEDGE | WS_EX_CLIENTEDGE));
+				SetWindowPos(h, NULL, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
+			}
+		}
+		virtual void WndProc(System::Windows::Forms::Message% m) override {
+			if(m.Msg == WM_NCPAINT || m.Msg == WM_NCCALCSIZE)
+				DropEdge();
+			ProgressBar::WndProc(m);
+		}
+		virtual void OnHandleCreated(EventArgs ^e) override {
+			ProgressBar::OnHandleCreated(e);
+			DropEdge();
+			timer->Start();
+		}
 		virtual void OnHandleDestroyed(EventArgs ^e) override { timer->Stop(); ProgressBar::OnHandleDestroyed(e); }
 	public:
 		~KProgressBar(){ if(timer != nullptr){ timer->Stop(); delete timer; timer = nullptr; } }
@@ -899,7 +919,7 @@ namespace KgbUi {
 				if(dynamic_cast<SplitterPanel^>(tv->Parent) != nullptr) tv->BorderStyle = BorderStyle::None;
 				else if(tv->BorderStyle == BorderStyle::Fixed3D) tv->BorderStyle = BorderStyle::FixedSingle;
 				tv->ShowLines = false;
-				tv->Indent = Pal::S(16);
+				tv->Indent = Pal::S(12);
 				tv->HotTracking = true;
 				tv->ItemHeight = Math::Max(tv->ItemHeight, Pal::S(22));
 			}
@@ -964,7 +984,14 @@ namespace KgbUi {
 			TreeView ^tv = dynamic_cast<TreeView^>(c);
 			if(tv != nullptr){
 				SetTheme(h, L"DarkMode_Explorer", L"Explorer");
-				SendMessage(h, TVM_SETEXTENDEDSTYLE, TVS_EX_DOUBLEBUFFER | TVS_EX_FADEINOUTEXPANDOS, TVS_EX_DOUBLEBUFFER | TVS_EX_FADEINOUTEXPANDOS);
+				SendMessage(h, TVM_SETEXTENDEDSTYLE, TVS_EX_DOUBLEBUFFER | TVS_EX_FADEINOUTEXPANDOS | TVS_EX_AUTOHSCROLL, TVS_EX_DOUBLEBUFFER | TVS_EX_FADEINOUTEXPANDOS | TVS_EX_AUTOHSCROLL);
+				//like the folder tree of Explorer: no horizontal scroll bar (deep nodes are scrolled into view while the mouse hovers)
+				LONG_PTR st = GetWindowLongPtr(h, GWL_STYLE);
+				if((st & TVS_NOHSCROLL) == 0){
+					SetWindowLongPtr(h, GWL_STYLE, st | TVS_NOHSCROLL);
+					SendMessage(h, WM_HSCROLL, SB_LEFT, 0);
+					SetWindowPos(h, NULL, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
+				}
 				return;
 			}
 			ComboBox ^cb = dynamic_cast<ComboBox^>(c);
@@ -1064,19 +1091,23 @@ namespace KgbUi {
 		static String ^OutDir = nullptr;
 		static String ^App = L"app";
 
+		static int Retries = 0;         //captures that had to be repeated because the first picture was blank
 		static int BlankCount = 0;      //captures that came out as one single colour
 
-		//true when the picture is a single colour (an off-screen window that did not render)
-		static bool IsBlank(Bitmap ^bmp){
-			Color first = bmp->GetPixel(0, 0);
-			for(int y = 0; y < bmp->Height; y += 3)
-				for(int x = 0; x < bmp->Width; x += 3)
-					if(bmp->GetPixel(x, y) != first)
+		//true when the client area (x0, y0 = its origin inside the picture: the caption is not looked at) shows at most two
+		//colours, i.e. the window did not paint its content
+		static bool IsBlank(Bitmap ^bmp, int x0, int y0){
+			Dictionary<int, int> ^seen = gcnew Dictionary<int, int>();
+			for(int y = y0 + 2; y < bmp->Height - 2; y += 2)
+				for(int x = x0 + 2; x < bmp->Width - 2; x += 2){
+					seen[bmp->GetPixel(x, y).ToArgb()] = 1;
+					if(seen->Count > 2)
 						return false;
+				}
 			return true;
 		}
-		static void Log(String ^path, Bitmap ^bmp){
-			bool blank = IsBlank(bmp);
+		static void Log(String ^path, Bitmap ^bmp, int x0, int y0){
+			bool blank = IsBlank(bmp, x0, y0);
 			if(blank){ ++BlankCount; Console::Error->WriteLine(L"BLANK capture: " + path); }
 			try{ System::IO::File::AppendAllText(System::IO::Path::Combine(OutDir, L"shots.log"), path + (blank ? L"  BLANK" : L"") + Environment::NewLine); }catch(Exception ^){}
 		}
@@ -1116,7 +1147,7 @@ namespace KgbUi {
 				delete g;
 			}
 			bmp->Save(path, ImageFormat::Png);
-			Log(path, bmp);
+			Log(path, bmp, 0, 0);
 			delete bmp;
 		}
 
@@ -1140,16 +1171,32 @@ namespace KgbUi {
 				SendMessage(h, WM_DPICHANGED, MAKEWPARAM(SimDpi, SimDpi), (LPARAM)&sug);
 				Pump(900);
 			}
-			RECT rc; GetWindowRect(h, &rc);
-			int W = rc.right - rc.left, H = rc.bottom - rc.top;
-			Bitmap ^bmp = gcnew Bitmap(W, H, PixelFormat::Format32bppArgb);
-			Graphics ^g = Graphics::FromImage(bmp);
-			HDC dc = (HDC)g->GetHdc().ToPointer();
-			PrintWindow(h, dc, 2 /*PW_RENDERFULLCONTENT*/);
-			g->ReleaseHdc(IntPtr(dc));
-			delete g;
+			//an off-screen window sometimes answers PrintWindow with an unpainted client area: look at the result and, if the
+			//client area shows (almost) one colour, repaint the window and take the picture again
+			Bitmap ^bmp = nullptr;
+			RECT rc;
+			for(int attempt = 0; attempt < 5; ++attempt){
+				GetWindowRect(h, &rc);
+				int W = rc.right - rc.left, H = rc.bottom - rc.top;
+				if(bmp != nullptr) delete bmp;
+				bmp = gcnew Bitmap(W, H, PixelFormat::Format32bppArgb);
+				Graphics ^g = Graphics::FromImage(bmp);
+				HDC dc = (HDC)g->GetHdc().ToPointer();
+				PrintWindow(h, dc, 2 /*PW_RENDERFULLCONTENT*/);
+				g->ReleaseHdc(IntPtr(dc));
+				delete g;
+				System::Drawing::Point cl0 = f->PointToScreen(System::Drawing::Point(0, 0));
+				if(!IsBlank(bmp, cl0.X - rc.left, cl0.Y - rc.top))
+					break;
+				Retries++;
+				Console::Error->WriteLine(L"retry " + (attempt + 1).ToString() + L": " + name);
+				f->Invalidate(true);
+				f->Update();
+				Pump(700);
+			}
 			bmp->Save(path, ImageFormat::Png);
-			Log(path, bmp);
+			System::Drawing::Point cl = f->PointToScreen(System::Drawing::Point(0, 0));
+			Log(path, bmp, cl.X - rc.left, cl.Y - rc.top);
 			delete bmp;
 			f->Hide();
 			delete f;

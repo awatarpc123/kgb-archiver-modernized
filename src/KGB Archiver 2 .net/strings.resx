@@ -285,8 +285,13 @@ Third party components:
   Compression algorithms PAQ1-PAQ8 - Matt Mahoney
   Zstandard - Meta Platforms, Inc. and affiliates (BSD license)
   Encryption algorithm AES - Chris Lomont
-  UPX - Markus Franz Xaver Johannes Oberhumer, Laszlo Molnar, John F. Reiser
-  ZipArchive library - Artpol Software
+  ZipArchive library - Tadeusz Dracz (Artpol Software)
   Icons - Segoe Fluent Icons (Microsoft)</value>
+  </data>
+  <data name="AboutProjectPage" xml:space="preserve">
+    <value>Project page: {0}</value>
+  </data>
+  <data name="AboutOriginalPage" xml:space="preserve">
+    <value>Original project: {0}</value>
   </data>
 </root>

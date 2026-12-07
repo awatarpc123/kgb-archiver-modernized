@@ -129,6 +129,9 @@
   <data name="label5.Text" xml:space="preserve">
     <value>Pozostały czas:</value>
   </data>
+  <data name="label3.Text" xml:space="preserve">
+    <value>Stopień kompresji:</value>
+  </data>
   <data name="label4.Text" xml:space="preserve">
     <value>Czas:</value>
   </data>
