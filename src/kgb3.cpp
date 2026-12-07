@@ -4,6 +4,8 @@
 // Included by compress.cpp after compressInfo/compressStatus (and, for kgb2compressor, overwriteFile) are defined.
 // Everything here is plain native code (no managed types, no <thread>/<mutex>: those cannot be used from C++/CLI),
 // threads are Win32/CRT threads synchronised with a CRITICAL_SECTION and CONDITION_VARIABLEs.
+// The Linux build compiles this same file: linux/win32_shim.h provides the few Win32 calls used here on top of POSIX,
+// and the code that really differs (cryptography, UTF-16 conversion of the names, path rules) is under #ifdef _WIN32.
 
 #ifdef KGB_HAVE_V3
 
@@ -13,6 +15,11 @@
 
 #define XXH_INLINE_ALL
 #include "../third_party/zstd/lib/common/xxhash.h"
+
+#ifndef _WIN32
+#include <openssl/evp.h>
+#include <openssl/rand.h>
+#endif
 
 //---------------------------------------------------------------------------------------------------------------
 // small helpers
@@ -43,12 +50,16 @@ inline std::wstring kgb3Full(const std::wstring &p){
 }
 
 inline std::wstring kgb3Ext(const std::wstring &p){
+#ifndef _WIN32
+	return kgb3Full(p);	//no \\?\ prefix and no MAX_PATH on Linux
+#else
 	if(p.compare(0, 4, L"\\\\?\\") == 0)
 		return p;
 	std::wstring f = kgb3Full(p);
 	if(f.compare(0, 2, L"\\\\") == 0)
 		return L"\\\\?\\UNC\\" + f.substr(2);
 	return L"\\\\?\\" + f;
+#endif
 }
 
 inline std::string kgb3Utf8(const std::wstring &w){
@@ -61,9 +72,16 @@ inline std::string kgb3Utf8(const std::wstring &w){
 }
 
 inline std::wstring kgb3Err(const wchar_t *what, DWORD code){
+#ifdef _WIN32
 	wchar_t tmp[64];
 	wsprintfW(tmp, L" (Windows error %u)", (unsigned)code);
 	return std::wstring(what) + tmp;
+#else
+	char buf[160];
+	std::wstring text;
+	kgbU8ToW(strerror_r((int)code, buf, sizeof(buf)), text);
+	return std::wstring(what) + L" (" + text + L")";
+#endif
 }
 
 inline bool kgb3WriteAll(HANDLE h, const void *buf, uint64_t n){
@@ -109,7 +127,12 @@ inline bool kgb3EnsureDir(const std::wstring &ext){
 	if(a != INVALID_FILE_ATTRIBUTES)
 		return (a & FILE_ATTRIBUTE_DIRECTORY) != 0;
 	size_t slash = ext.find_last_of(L'\\');
-	if(slash != std::wstring::npos && slash > 6){
+#ifdef _WIN32
+	const size_t rootLen = 6;	//\\?\X:
+#else
+	const size_t rootLen = 0;	//the root directory
+#endif
+	if(slash != std::wstring::npos && slash > rootLen){
 		if(!kgb3EnsureDir(ext.substr(0, slash)))
 			return false;
 	}
@@ -140,6 +163,10 @@ inline bool kgb3SafePath(const std::wstring &p){
 			start = i + 1;
 		}else{
 			wchar_t c = p[i];
+#ifndef _WIN32
+			if(c >= 0xD800 && c <= 0xDFFF)	//a lone UTF-16 surrogate cannot be written as a UTF-8 file name
+				return false;
+#endif
 			if(c < 32 || c == L'/' || c == L':' || c == L'*' || c == L'?' || c == L'"' || c == L'<' || c == L'>' || c == L'|')
 				return false;
 		}
@@ -219,6 +246,7 @@ struct Kgb3Api{
 // cryptography (Windows CNG): PBKDF2-HMAC-SHA256 and AES-256-GCM
 //---------------------------------------------------------------------------------------------------------------
 
+#ifdef _WIN32
 #define KGB3_STATUS_AUTH_TAG_MISMATCH ((NTSTATUS)0xC000A002L)
 
 inline bool kgb3Random(uint8_t *p, ULONG n){
@@ -274,6 +302,57 @@ struct Kgb3Gcm{
 		return st == KGB3_STATUS_AUTH_TAG_MISMATCH ? 1 : 2;
 	}
 };
+
+#else //!_WIN32: OpenSSL (libcrypto) instead of Windows CNG; the same algorithms, so the archives are identical
+
+inline bool kgb3Random(uint8_t *p, ULONG n){
+	return RAND_bytes(p, (int)n) == 1;
+}
+
+inline bool kgb3DeriveKey(const std::wstring &pw, const uint8_t *salt, uint32_t iterations, uint8_t *key){
+	std::string utf8 = kgb3Utf8(pw);
+	static const char none = 0;
+	int ok = PKCS5_PBKDF2_HMAC(utf8.empty() ? &none : utf8.data(), (int)utf8.size(), salt, 16, (int)iterations, EVP_sha256(), 32, key);
+	if(!utf8.empty())
+		SecureZeroMemory(&utf8[0], utf8.size());
+	return ok == 1;
+}
+
+struct Kgb3Gcm{
+	EVP_CIPHER_CTX *ctx;
+	uint8_t key[32];
+	Kgb3Gcm(){ ctx = NULL; memset(key, 0, sizeof(key)); }
+	~Kgb3Gcm(){ close(); }
+	bool init(const uint8_t *k){
+		memcpy(key, k, 32);
+		ctx = EVP_CIPHER_CTX_new();
+		return ctx != NULL;
+	}
+	void close(){
+		if(ctx){ EVP_CIPHER_CTX_free(ctx); ctx = NULL; }
+		SecureZeroMemory(key, sizeof(key));
+	}
+	//0 = ok, 1 = authentication failed (decrypt), 2 = other failure. in/out may be the same buffer.
+	int crypt(bool enc, const uint8_t *nonce, const uint8_t *aad, ULONG aadLen, const uint8_t *in, ULONG n, uint8_t *out, uint8_t *tag){
+		int len = 0;
+		uint8_t fin[16];	//GCM produces no output in the final step
+		if(EVP_CipherInit_ex(ctx, EVP_aes_256_gcm(), NULL, NULL, NULL, enc ? 1 : 0) != 1) return 2;
+		if(EVP_CIPHER_CTX_ctrl(ctx, EVP_CTRL_GCM_SET_IVLEN, 12, NULL) != 1) return 2;
+		if(EVP_CipherInit_ex(ctx, NULL, NULL, key, nonce, enc ? 1 : 0) != 1) return 2;
+		if(aadLen && EVP_CipherUpdate(ctx, NULL, &len, aad, (int)aadLen) != 1) return 2;
+		if(n){
+			if(EVP_CipherUpdate(ctx, out, &len, in, (int)n) != 1 || (ULONG)len != n) return 2;
+		}
+		if(enc){
+			if(EVP_CipherFinal_ex(ctx, fin, &len) != 1) return 2;
+			if(EVP_CIPHER_CTX_ctrl(ctx, EVP_CTRL_GCM_GET_TAG, 16, tag) != 1) return 2;
+			return 0;
+		}
+		if(EVP_CIPHER_CTX_ctrl(ctx, EVP_CTRL_GCM_SET_TAG, 16, tag) != 1) return 2;
+		return EVP_CipherFinal_ex(ctx, fin, &len) == 1 ? 0 : 1;
+	}
+};
+#endif
 
 inline void kgb3Nonce(const uint8_t *prefix, uint32_t idx, uint8_t *nonce12){
 	memcpy(nonce12, prefix, 8);
@@ -485,6 +564,45 @@ inline void kgb3EncodeIndex(const Kgb3Info &v, std::vector<uint8_t> &raw){
 	}
 }
 
+//names in the file table are UTF-16LE (a wchar_t string is UTF-16 on Windows and UTF-32 on Linux)
+inline std::vector<uint16_t> kgb3ToU16(const std::wstring &s){
+	std::vector<uint16_t> v;
+	v.reserve(s.size());
+	for(size_t i = 0; i < s.size(); i++){
+#ifdef _WIN32
+		v.push_back((uint16_t)s[i]);
+#else
+		uint32_t c = (uint32_t)s[i];
+		if(c >= 0x10000){
+			c -= 0x10000;
+			v.push_back((uint16_t)(0xD800 + (c >> 10)));
+			v.push_back((uint16_t)(0xDC00 + (c & 0x3FF)));
+		}else
+			v.push_back((uint16_t)c);
+#endif
+	}
+	return v;
+}
+
+inline std::wstring kgb3FromU16(const uint8_t *p, size_t n){
+	std::wstring w;
+	w.reserve(n);
+	for(size_t j = 0; j < n; j++){
+		uint32_t c = kgb3Get16(p + j * 2);
+#ifndef _WIN32
+		if(c >= 0xD800 && c <= 0xDBFF && j + 1 < n){
+			uint32_t d = kgb3Get16(p + (j + 1) * 2);
+			if(d >= 0xDC00 && d <= 0xDFFF){
+				c = 0x10000 + ((c - 0xD800) << 10) + (d - 0xDC00);
+				j++;
+			}
+		}
+#endif
+		w.push_back((wchar_t)c);
+	}
+	return w;
+}
+
 inline void kgb3EncodeTable(const Kgb3Info &v, std::vector<uint8_t> &raw){
 	raw.clear();
 	kgb3Put32(raw, 1);	//table format
@@ -494,10 +612,11 @@ inline void kgb3EncodeTable(const Kgb3Info &v, std::vector<uint8_t> &raw){
 	kgb3Put64(raw, v.totalRaw);
 	for(size_t i = 0; i < v.entries.size(); i++){
 		const Kgb3Entry &e = v.entries[i];
-		kgb3Put32(raw, (uint32_t)(KGB3_ENTRY_FIXED + e.path.size() * 2));
+		std::vector<uint16_t> name = kgb3ToU16(e.path);
+		kgb3Put32(raw, (uint32_t)(KGB3_ENTRY_FIXED + name.size() * 2));
 		raw.push_back(e.isDir ? 1 : 0);
 		raw.push_back(0);
-		kgb3Put16(raw, (uint16_t)e.path.size());
+		kgb3Put16(raw, (uint16_t)name.size());
 		kgb3Put32(raw, e.attrib);
 		kgb3Put64(raw, e.ctime);
 		kgb3Put64(raw, e.atime);
@@ -505,8 +624,8 @@ inline void kgb3EncodeTable(const Kgb3Info &v, std::vector<uint8_t> &raw){
 		kgb3Put64(raw, e.size);
 		kgb3Put64(raw, e.checksum);
 		kgb3Put64(raw, e.streamOffset);
-		for(size_t j = 0; j < e.path.size(); j++)
-			kgb3Put16(raw, (uint16_t)e.path[j]);
+		for(size_t j = 0; j < name.size(); j++)
+			kgb3Put16(raw, name[j]);
 	}
 }
 
@@ -581,9 +700,7 @@ inline int kgb3DecodeTable(Kgb3Info &v, const std::vector<uint8_t> &raw){
 		e.size = kgb3Get64(p + 36);
 		e.checksum = kgb3Get64(p + 44);
 		e.streamOffset = kgb3Get64(p + 52);
-		e.path.resize(nlen);
-		for(uint16_t j = 0; j < nlen; j++)
-			e.path[j] = (wchar_t)kgb3Get16(p + KGB3_ENTRY_FIXED + (size_t)j * 2);
+		e.path = kgb3FromU16(p + KGB3_ENTRY_FIXED, nlen);
 		if(!kgb3SafePath(e.path)){
 			kgbDetail() = L"the archive contains an invalid or unsafe path: " + e.path;
 			return KGB_ERROR_BAD_PATH;
@@ -787,12 +904,21 @@ inline int kgb3AddPath(compressInfo &ci, std::wstring path, bool keepFull = fals
 					arch = f.substr(b + 1);
 			}
 		}
+#ifdef _WIN32
 		if(arch.empty() || arch.find(L':') != std::wstring::npos){
 			arch = L"root";
 			if(f.size() >= 1 && f[0] != L'\\')
 				arch = std::wstring(1, f[0]);
 		}
+#else
+		if(arch.empty())
+			arch = L"root";	//the root directory
+#endif
 	}
+#ifndef _WIN32
+	if(!kgb3SafePath(arch))
+		return ENOTSUP;	//a Linux name that the format cannot hold (':', '*', '?', '"', '<', '>', '|', control characters)
+#endif
 
 	Kgb3Source top;
 	top.fullPath = ext;
@@ -822,6 +948,14 @@ inline int kgb3AddPath(compressInfo &ci, std::wstring path, bool keepFull = fals
 			do{
 				if(fd.cFileName[0] == L'.' && (fd.cFileName[1] == 0 || (fd.cFileName[1] == L'.' && fd.cFileName[2] == 0)))
 					continue;
+#ifndef _WIN32
+				if(fd.dwFileAttributes & (KGB_ATTR_BADNAME | KGB_ATTR_SPECIAL | FILE_ATTRIBUTE_REPARSE_POINT)){
+					const wchar_t *why = (fd.dwFileAttributes & KGB_ATTR_BADNAME) ? L" (the name is not valid UTF-8 or contains a backslash)" :
+						((fd.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) ? L" (symbolic link, not followed)" : L" (not a regular file or directory)");
+					ci.skippedPaths.push_back(cur.first + L"\\" + fd.cFileName + why);
+					continue;
+				}
+#endif
 				Kgb3Source s;
 				s.fullPath = cur.first + L"\\" + fd.cFileName;
 				s.e.path = cur.second + L"\\" + fd.cFileName;
@@ -830,6 +964,12 @@ inline int kgb3AddPath(compressInfo &ci, std::wstring path, bool keepFull = fals
 					ci.skippedPaths.push_back(s.fullPath);
 					continue;
 				}
+#ifndef _WIN32
+				if(!kgb3SafePath(s.e.path)){
+					ci.skippedPaths.push_back(s.fullPath + L" (the name cannot be stored in a KGB archive: it contains one of : * ? \" < > | or a control character)");
+					continue;
+				}
+#endif
 				ci.sources.push_back(s);
 				if(s.e.isDir && !(fd.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT))
 					stack.push_back(std::make_pair(s.fullPath, s.e.path));
@@ -1620,9 +1760,13 @@ inline DWORD kgb3Extract(compressInfo &ci, bool testOnly){
 		if(hf != INVALID_HANDLE_VALUE){ compressStatus.compressed_all = kgb3FileSize(hf); CloseHandle(hf); }
 	}
 
+#ifdef _WIN32
 	wchar_t cwd[MAX_PATH * 4];
 	DWORD cl = GetCurrentDirectoryW(sizeof(cwd) / sizeof(*cwd), cwd);
 	std::wstring dest = kgb3Ext(cl ? std::wstring(cwd, cl) : std::wstring(L"."));
+#else
+	std::wstring dest = kgb3Ext(L".");
+#endif
 	while(dest.size() > 7 && dest[dest.size()-1] == L'\\')
 		dest.erase(dest.size() - 1);
 

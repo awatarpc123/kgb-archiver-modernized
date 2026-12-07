@@ -1,0 +1,69 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: KGB Archiver 2 - Modernized
+Upstream-Contact: https://github.com/awatarpc123/kgb-archiver-modernized
+Source: https://github.com/awatarpc123/kgb-archiver-modernized
+Comment: Unofficial fork of KGB Archiver 2 by Tomasz Pawlak. It is not affiliated with or endorsed by the original author.
+
+Files: *
+Copyright: 2005-2008 Tomasz Pawlak
+           2024-2026 contributors to the modernized fork
+License: GPL-2+
+
+Files: src/paq0/* src/paq1/* src/paq2/* src/paq3/* src/paq4/* src/paq5/* src/paq6/* src/paq7/* src/paq8/* third_party/paq8l/*
+Copyright: 2002-2007 Matt Mahoney and contributors (PAQ1 - PAQ8L)
+           2005-2008 Tomasz Pawlak (KGB Archiver adaptations)
+License: GPL-2+
+
+Files: src/aes/*
+Copyright: Chris Lomont
+License: Zlib
+ This software is provided 'as-is', without any express or implied warranty.
+ In no event will the authors be held liable for any damages arising from the use of this software.
+ .
+ Permission is granted to anyone to use this software for any purpose, including commercial applications, and to
+ alter it and redistribute it freely, subject to the following restrictions:
+ .
+ 1. The origin of this software must not be misrepresented; you must not claim that you wrote the original
+    software. If you use this software in a product, an acknowledgment in the product documentation would be
+    appreciated but is not required.
+ 2. Altered source versions must be plainly marked as such, and must not be misrepresented as being the
+    original software.
+ 3. This notice may not be removed or altered from any source distribution.
+
+Files: third_party/zstd/*
+Copyright: Meta Platforms, Inc. and affiliates (Zstandard); Yann Collet (xxHash)
+License: BSD-3-clause
+ Redistribution and use in source and binary forms, with or without modification, are permitted provided that the
+ following conditions are met:
+ .
+  * Redistributions of source code must retain the above copyright notice, this list of conditions and the
+    following disclaimer.
+  * Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the
+    following disclaimer in the documentation and/or other materials provided with the distribution.
+  * Neither the name Facebook, nor Meta Platforms, nor the names of its contributors may be used to endorse or
+    promote products derived from this software without specific prior written permission.
+ .
+ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES,
+ INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+ DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+ SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+ SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+ WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ .
+ (The zstd library is dual licensed, BSD or GPL-2; the BSD license is used here.)
+
+Files: linux/* packaging/*
+Copyright: 2026 contributors to the modernized fork
+License: GPL-2+
+
+License: GPL-2+
+ This program is free software; you can redistribute it and/or modify it under the terms of the GNU General Public
+ License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any
+ later version.
+ .
+ This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied
+ warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for more details.
+ .
+ On Debian systems, the complete text of the GNU General Public License version 2 can be found in
+ "/usr/share/common-licenses/GPL-2".

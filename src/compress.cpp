@@ -31,10 +31,14 @@
 
 #include <vector>
 #include <string.h>
+#ifdef _WIN32
 #include <windows.h>
-#include <stdio.h>
 #include <io.h>
 #include <malloc.h>
+#else
+#include "../linux/win32_shim.h"
+#endif
+#include <stdio.h>
 #include <math.h>
 #include <algorithm>
 #include <time.h>
@@ -42,7 +46,9 @@
 #include <stddef.h>
 #include <stdlib.h>
 #include <string>
+#ifdef _WIN32
 #include "home.cpp"
+#endif
 #include "aes/AES.h"
 #include "kgb3.h"
 
@@ -108,18 +114,20 @@ struct KgbDiskFileEntry{
 	int64_t  time_access;
 	int64_t  time_write;
 	int64_t  size;
-	wchar_t  name[260];	//0-terminated, rest zeroed
+	kgb_u16  name[260];	//0-terminated, rest zeroed, UTF-16LE (kgb_u16 is wchar_t on Windows, char16_t on Linux)
 };
 #pragma pack(pop)
 
-static_assert(sizeof(wchar_t) == 2, "on-disk format needs 16-bit wchar_t");
+static_assert(sizeof(kgb_u16) == 2, "on-disk format needs 16-bit characters");
 static_assert(sizeof(KgbDiskFileEntry) == 560, "on-disk file entry must be 560 bytes");
 static_assert(offsetof(KgbDiskFileEntry, time_create) == 8, "on-disk file entry layout");
 static_assert(offsetof(KgbDiskFileEntry, size) == 32, "on-disk file entry layout");
 static_assert(offsetof(KgbDiskFileEntry, name) == 40, "on-disk file entry layout");
+#ifdef _WIN32
 static_assert(sizeof(_wfinddatai64_t) == sizeof(KgbDiskFileEntry), "unexpected _wfinddatai64_t layout");
 static_assert(sizeof(((_wfinddatai64_t*)0)->time_create) == 8, "64-bit time_t expected");
 static_assert(sizeof(((_wfinddatai64_t*)0)->size) == 8, "64-bit file size expected");
+#endif
 
 #define KGB_DISK_ENTRY_SIZE ((uint32_t)sizeof(KgbDiskFileEntry))
 #define KGB_MAX_NAME_CHARS 259 /*name field is 260 wchar_t including terminator*/
@@ -131,8 +139,25 @@ inline void kgbEntryToDisk(const _wfinddatai64_t &f, KgbDiskFileEntry &d){
 	d.time_access = (int64_t)f.time_access;
 	d.time_write = (int64_t)f.time_write;
 	d.size = (int64_t)f.size;
+#ifdef _WIN32
 	for(int i=0;i<KGB_MAX_NAME_CHARS && f.name[i] != L'\0';i++)
 		d.name[i] = f.name[i];
+#else
+	//UTF-32 -> UTF-16; a name that does not fit is cut at a character boundary
+	int n = 0;
+	for(int i=0;f.name[i] != L'\0';i++){
+		uint32_t c = (uint32_t)f.name[i];
+		int need = c >= 0x10000 ? 2 : 1;
+		if(n + need > KGB_MAX_NAME_CHARS)
+			break;
+		if(need == 2){
+			c -= 0x10000;
+			d.name[n++] = (kgb_u16)(0xD800 + (c >> 10));
+			d.name[n++] = (kgb_u16)(0xDC00 + (c & 0x3FF));
+		}else
+			d.name[n++] = (kgb_u16)c;
+	}
+#endif
 }
 
 inline void kgbEntryFromDisk(const KgbDiskFileEntry &d, _wfinddatai64_t &f){
@@ -142,9 +167,22 @@ inline void kgbEntryFromDisk(const KgbDiskFileEntry &d, _wfinddatai64_t &f){
 	f.time_access = (__time64_t)d.time_access;
 	f.time_write = (__time64_t)d.time_write;
 	f.size = (__int64)d.size;
+#ifdef _WIN32
 	for(int i=0;i<KGB_MAX_NAME_CHARS && d.name[i] != L'\0';i++)
 		f.name[i] = d.name[i];
 	f.name[KGB_MAX_NAME_CHARS] = L'\0';
+#else
+	int n = 0;
+	for(int i=0;i<KGB_MAX_NAME_CHARS && d.name[i] != 0;i++){
+		uint32_t c = d.name[i];
+		if(c >= 0xD800 && c <= 0xDBFF && i + 1 < KGB_MAX_NAME_CHARS && d.name[i+1] >= 0xDC00 && d.name[i+1] <= 0xDFFF){
+			c = 0x10000 + ((c - 0xD800) << 10) + (d.name[i+1] - 0xDC00);
+			i++;
+		}
+		f.name[n++] = (wchar_t)c;
+	}
+	f.name[n] = L'\0';
+#endif
 }
 
  void UnixTimeToFileTime(__time64_t t, LPFILETIME pft)
@@ -167,13 +205,27 @@ inline void kgbEntryFromDisk(const KgbDiskFileEntry &d, _wfinddatai64_t &f){
 	 ENCRYPTION(bool e){enabled=e;checksum=0;}
 	 
 	 void setPassword(wchar_t *p){
-		memset(pass, 0, sizeof(pass));
-		wcstombs((char *)pass, p, sizeof(pass));
-		passwordW = p;
+		setPasswordW(std::wstring(p));
 	 }
 	 void setPasswordW(const std::wstring &p){
 		memset(pass, 0, sizeof(pass));
+#ifdef _WIN32
 		wcstombs((char *)pass, p.c_str(), sizeof(pass));
+#else
+		//the original used the ANSI code page of Windows; here UTF-8 (identical for ASCII passwords),
+		//whole characters only, at most 32 bytes
+		std::string u = kgbWToU8(p);
+		size_t n = 0;
+		while(n < u.size()){
+			size_t len = 1;
+			unsigned char c = (unsigned char)u[n];
+			if(c >= 0xF0) len = 4; else if(c >= 0xE0) len = 3; else if(c >= 0xC0) len = 2;
+			if(n + len > sizeof(pass))
+				break;
+			n += len;
+		}
+		memcpy(pass, u.data(), n);
+#endif
 		passwordW = p;
 	 }
 	 //~ENCRYPTION(){int s=0;for(int i=0;i<32;i++)s+=pass[i];printf("checksum:%d\n", s);}
@@ -210,6 +262,7 @@ struct compressInfo{
 
 	~compressInfo(){ files.clear(); checksums.clear(); files2decompress.clear(); }
 
+#ifdef _WIN32
 	int insertFile(wstring filename){
 		struct _wfinddatai64_t c_file;
 		intptr_t hFile;
@@ -268,6 +321,7 @@ struct compressInfo{
 		}
 		return result;
 	}
+#endif //_WIN32
 };
 
 struct _compressStatus{
@@ -306,6 +360,15 @@ struct _compressStatus{
 } compressStatus;
 
 //_compressStatus compressStatus;
+
+//the file to read when a legacy (v2) archive is written: on Windows the name stored in the archive is also the path
+//(relative to the current directory); on Linux the entry carries an index into the table of the real paths
+#ifdef _WIN32
+#define KGB_SRC_PATH(f) ((const wchar_t*)(f).name)
+#else
+inline std::vector<std::wstring>& kgbSourcePaths(){ static std::vector<std::wstring> v; return v; }
+#define KGB_SRC_PATH(f) (kgbSourcePaths()[(f).srcIndex].c_str())
+#endif
 
 //#ifndef SFX
 typedef void (*compressDLL)(FILE *, char *, unsigned __int64); 
@@ -386,7 +449,7 @@ int MakeChecksumsAndSort(compressInfo &cmsi){
 
 	for(__int64 i=0;i<cmsi.files.size();i++){
 		//System::Windows::Forms::MessageBox::Show(gcnew System::String(cmsi.files[i].name));
-		f = _wfopen(cmsi.files[i].name, L"rb");
+		f = _wfopen(KGB_SRC_PATH(cmsi.files[i]), L"rb");
 		if(!f)
 			return GetLastError();
 		
@@ -590,7 +653,7 @@ DWORD WINAPI createArchive(LPVOID lpParam){
 		compressStatus.uncompressed_cur = cmsi.files[i].size;
 		compressStatus.done_cur = 0;
 		compressStatus.filename = cmsi.files[i].name;
-		FILE *fin = _wfopen(cmsi.files[i].name, L"rb");
+		FILE *fin = _wfopen(KGB_SRC_PATH(cmsi.files[i]), L"rb");
 		if(fin == NULL)
 			continue;
 
@@ -769,7 +832,7 @@ void readHeader(FILE *archive, compressInfo *cmsi, int version=ARCHIVE_VERSION, 
 }
 
 int readHeader(wstring filename, compressInfo *cmsi){
-	wchar_t textBuffer[256] = {0}; //read buffer (512 bytes), not a path
+	kgb_u16 textBuffer[256] = {0}; //read buffer (512 bytes), not a path
 	char	*charBuffer;
 	bool headerOk = true;
 
@@ -838,6 +901,7 @@ int readHeader(wstring filename, compressInfo *cmsi){
 	return KGB_ERROR_BROKEN_ARCHIVE;
 }
 
+#ifdef _WIN32
 int makeDirs(compressInfo &cmsi){
 	wchar_t tmp[KGB_MAX_NAME_CHARS+1]; //names are at most 259 characters in the archive format
 	int err;
@@ -858,6 +922,7 @@ int makeDirs(compressInfo &cmsi){
 	}
 	return 0;
 }
+#endif //_WIN32
 //#define _kgb2compressor
 
 #ifdef _kgb2compressor
@@ -914,6 +979,35 @@ bool overwriteFile(_wfinddatai64_t *file){
 
 #include "kgb3.cpp"
 
+#ifndef _WIN32
+//Linux: the names of a legacy archive become paths below the destination directory. Absolute paths, drive letters,
+//".." components and characters Windows does not allow are refused before anything is written.
+inline int kgbCheckNames(compressInfo &cmsi){
+	for(size_t i=0;i<cmsi.files.size();i++){
+		std::wstring n = cmsi.files[i].name;
+		if(!kgb3SafePath(n)){
+			kgbDetail() = L"the archive contains an invalid or unsafe path: " + n;
+			return KGB_ERROR_BAD_PATH;
+		}
+	}
+	return 0;
+}
+
+//creates the directories of the files (never through an existing symbolic link)
+int makeDirs(compressInfo &cmsi){
+	for(size_t i=0;i<cmsi.files.size();i++){
+		std::wstring n = cmsi.files[i].name;
+		for(size_t j=0;j<n.size();j++){
+			if(n[j] == L'\\' && !kgb3EnsureDir(kgb3Ext(n.substr(0, j)))){
+				kgbDetail() = L"cannot create the directory " + n.substr(0, j);
+				return KGB_ERROR_IO;
+			}
+		}
+	}
+	return 0;
+}
+#endif
+
 DWORD WINAPI extractArchive(LPVOID lpParam){
 
 	/*needs at least archive name and password*/
@@ -956,9 +1050,19 @@ DWORD WINAPI extractArchive(LPVOID lpParam){
 	/*fread(textBuffer, sizeof(*textBuffer), 4, archive);
 	charBuffer = (char*)textBuffer;*/
 
+#ifdef _WIN32
 	int mkdirerr;
 	if((mkdirerr=makeDirs(cmsi)) != NULL)
 		return mkdirerr;
+#else
+	{	//directories are created later, when the password is known to be right
+		int nameError = kgbCheckNames(cmsi);
+		if(nameError != 0){
+			fclose(archive);
+			return nameError;
+		}
+	}
+#endif
 
 	if(cmsi.version == 1/*charBuffer[0] == 'K' && charBuffer[1] == 'G' && charBuffer[2] == 'B' && charBuffer[3] == '_'*/){
 		//old archive format
@@ -969,6 +1073,15 @@ DWORD WINAPI extractArchive(LPVOID lpParam){
 		//for(int i=0;i<cmsi.files.size();i++)
 		//	printf("\n ->> %s: %lld\n", cmsi.files[i].name, cmsi.files[i].size);
 
+#ifndef _WIN32
+		{
+			int mkdirerr = makeDirs(cmsi);
+			if(mkdirerr != 0){
+				fclose(archive);
+				return mkdirerr;
+			}
+		}
+#endif
 		textBuffer = getHome() + L"paq6.dll";
 		DLL = LoadLibraryW(textBuffer.c_str());
 
@@ -1169,6 +1282,16 @@ DWORD WINAPI extractArchive(LPVOID lpParam){
 		}
 
 		//MessageBox(0, L"", L"", 0);
+#ifndef _WIN32
+		{
+			int mkdirerr = makeDirs(cmsi);
+			if(mkdirerr != 0){
+				FreeLibrary(DLL);
+				fclose(archive);
+				return mkdirerr;
+			}
+		}
+#endif
 
 		for(unsigned __int64 i=0;i<cmsi.files.size();i++){
 			compressStatus.done_cur = 0;
@@ -1336,6 +1459,15 @@ DWORD WINAPI testArchive(LPVOID lpParam){
 	FILE *archive = _wfopen(cmsi.archiveName.c_str(), L"rb");
 	if(archive == NULL)
 		return GetLastError();
+#ifndef _WIN32
+	{
+		int nameError = kgbCheckNames(cmsi);
+		if(nameError != 0){
+			fclose(archive);
+			return nameError;
+		}
+	}
+#endif
 	//MessageBox::Show(String::Format("{0}", cmsi.offset));
 	_fseeki64(archive, cmsi.offset, SEEK_SET);
 

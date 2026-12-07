@@ -20,3 +20,15 @@ tools/
 installer/bin/
 installer/local/
 installer/release/
+
+# Linux build and packages
+/build/
+/build-*/
+cmake-build-*/
+*.deb
+*.buildinfo
+*.changes
+packaging/deb/work/
+packaging/aur/src/
+packaging/aur/pkg/
+packaging/aur/*.tar.gz

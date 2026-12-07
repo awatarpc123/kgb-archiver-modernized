@@ -740,7 +740,7 @@ void AES::EncryptBlock(const unsigned char * datain1, unsigned char * dataout1)
 	} // Encrypt
 
 // call this to encrypt any size block
-void AES::Encrypt(const unsigned char * datain, unsigned char * dataout, unsigned long numBlocks, BlockMode mode)
+void AES::Encrypt(const unsigned char * datain, unsigned char * dataout, AES_NBLOCKS numBlocks, BlockMode mode)
 	{
 	if (0 == numBlocks)
 		return;
@@ -898,7 +898,7 @@ void AES::DecryptBlock(const unsigned char * datain1, unsigned char * dataout1)
 	} // Decrypt
 
 // call this to decrypt any size block
-void AES::Decrypt(const unsigned char * datain, unsigned char * dataout, unsigned long numBlocks, BlockMode mode)
+void AES::Decrypt(const unsigned char * datain, unsigned char * dataout, AES_NBLOCKS numBlocks, BlockMode mode)
 	{
 	if (0 == numBlocks)
 		return;

@@ -1,7 +1,9 @@
 // paq0.cpp : Defines the entry point for the DLL application.
 //
 
+#ifdef _WIN32
 #include "stdafx.h"
+#endif
 #include <stdio.h>
 
 #ifdef _MANAGED

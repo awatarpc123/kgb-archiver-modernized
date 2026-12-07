@@ -1,7 +1,9 @@
 // paq3.cpp : Defines the entry point for the DLL application.
 //
 
+#ifdef _WIN32
 #include "stdafx.h"
+#endif
 
 
 #ifdef _MANAGED
@@ -63,7 +65,11 @@ const int MEM=8;  // 0-8 = 1M, 2M ... 256M memory model.  6 = 64M
 // 8-32 bit unsigned types, adjust as appropriate
 typedef unsigned char U8;
 typedef unsigned short U16;
+#ifdef _WIN32
 typedef unsigned long U32;
+#else
+typedef unsigned int U32;  // 32 bits as on Windows (unsigned long is 64 bits on LP64 systems)
+#endif
 
 class U24 {  // 24-bit unsigned int
   U8 b0, b1, b2;  // Low, mid, high byte

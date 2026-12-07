@@ -5,15 +5,30 @@
 // This file is included by compress.cpp BEFORE any C++ standard header may be affected (see the notes there)
 // and has to be usable from plain native, C++/CLI and SFX stub translation units.
 
+#ifdef _WIN32
 #include <windows.h>
 #include <bcrypt.h>
 #include <process.h>
+#else
+//Linux: the Win32 API subset the engine uses, implemented on POSIX (see linux/win32_shim.h)
+#include "../linux/win32_shim.h"
+#endif
 #include <stdint.h>
+#include <string.h>
 #include <string>
 #include <vector>
 #include "common/kgb_block_api.h"
 
+#ifdef _WIN32
 #pragma comment(lib, "bcrypt.lib")
+#endif
+
+//16-bit code unit of the UTF-16 strings of the on-disk formats (wchar_t is 4 bytes on Linux)
+#ifdef _WIN32
+typedef wchar_t kgb_u16;
+#else
+typedef char16_t kgb_u16;
+#endif
 
 //v3 is compiled into everything except the stubs of the legacy algorithms 0..6 and the ZIP stub
 #if !defined(SFX) || defined(SFX_7) || defined(SFX_8) || defined(SFX_9)
