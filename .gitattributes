@@ -4,3 +4,4 @@ PKGBUILD text eol=lf
 linux/man/* text eol=lf
 linux/copyright text eol=lf
 packaging/** text eol=lf
+doc/benchmark/*.sha256 text eol=lf
