@@ -1,0 +1,137 @@
+name: "Bug report / Zgłoszenie błędu"
+description: "Something does not work, crashes, or an archive is damaged. / Coś nie działa, program się zawiesza lub archiwum jest uszkodzone."
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for the report. Please fill in as much as you can, in English or Polish.
+        Dziękuję za zgłoszenie. Wypełnij, ile możesz, po angielsku lub po polsku.
+
+        **Do not attach archives with private data.** If an archive is needed, we will ask for a small test file.
+        **Nie dołączaj archiwów z prywatnymi danymi.** Jeśli potrzebne będzie archiwum, poprosimy o mały plik testowy.
+  - type: input
+    id: version
+    attributes:
+      label: "Program version / Wersja programu"
+      description: "Windows: Help > About. Linux: `kgb --version` or `kgb-archiver --version`."
+      placeholder: "2.3.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: "Operating system / System operacyjny"
+      options:
+        - Windows 11
+        - Windows 10
+        - Windows 8.1 or older / starszy
+        - Ubuntu
+        - Debian
+        - Arch Linux or derivative / pochodna
+        - Fedora or other RPM-based / lub inna oparta na RPM
+        - Other Linux / Inny Linux
+        - Other / Inny
+    validations:
+      required: true
+  - type: input
+    id: os_details
+    attributes:
+      label: "System details / Szczegóły systemu"
+      description: "Windows build or Linux distribution version, desktop (GNOME, KDE ...), CPU architecture. / Wersja systemu, środowisko graficzne, architektura."
+      placeholder: "Ubuntu 24.04, KDE Plasma 6, x86-64"
+  - type: dropdown
+    id: package
+    attributes:
+      label: "How was it installed? / Jak zainstalowano?"
+      options:
+        - Windows MSI x64
+        - Windows MSI x86
+        - Linux AppImage
+        - Linux .deb packages
+        - Arch Linux (PKGBUILD / makepkg)
+        - Built from source / Zbudowano ze źródeł
+    validations:
+      required: true
+  - type: dropdown
+    id: interface
+    attributes:
+      label: "Which program? / Który program?"
+      options:
+        - Graphical interface / Interfejs graficzny (KGB Archiver 2 on Windows, kgb-archiver on Linux)
+        - Command line / Wiersz poleceń (kgb2_console, kgb)
+        - Explorer / file manager context menu / Menu kontekstowe
+        - Installer / Instalator
+        - Self-extracting archive (SFX) / Archiwum samorozpakowujące
+    validations:
+      required: true
+  - type: dropdown
+    id: algorithm
+    attributes:
+      label: "Algorithm / Algorytm"
+      options:
+        - Not applicable / unknown - Nie dotyczy lub nie wiem
+        - PAQ1-PAQ6 (KGB2 format)
+        - PAQ7 (KGB3)
+        - PAQ7 with compatibility mode (-c, KGB2 format)
+        - PAQ8
+        - Zstandard
+        - ZIP (Windows only)
+        - No compression (0)
+  - type: input
+    id: mode
+    attributes:
+      label: "Mode, threads, block size, password? / Tryb, wątki, rozmiar bloku, hasło?"
+      placeholder: "-m5, -t4, -b16, AES password: yes"
+  - type: input
+    id: archive_version
+    attributes:
+      label: "Which version created the archive? / Którą wersją utworzono archiwum?"
+      description: "For problems with opening or extracting. E.g. 2.3.0 on Linux, 2.2.0 on Windows, the original 2.0.x or beta 2, or unknown. / Przy problemach z otwieraniem lub rozpakowaniem."
+      placeholder: "2.2.0 (Windows)"
+  - type: textarea
+    id: steps
+    attributes:
+      label: "Steps to reproduce / Kroki do odtworzenia"
+      description: "Exact clicks or the full command line. / Dokładne kroki lub pełne polecenie."
+      placeholder: |
+        1. ...
+        2. ...
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: "Expected result / Oczekiwany wynik"
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: "Actual result / Faktyczny wynik"
+      description: "Error text, exit code, screenshot. For a crash on Windows: the Event Viewer entry if you have it. / Treść błędu, kod wyjścia, zrzut ekranu."
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: "Console output / Wynik w konsoli"
+      description: "Paste the output of the command (kgb ... or kgb2_console ...). Remove passwords! / Wklej wynik polecenia. Usuń hasła!"
+      render: shell
+  - type: input
+    id: size
+    attributes:
+      label: "Data size and free RAM / Rozmiar danych i wolna pamięć RAM"
+      description: "Helpful for slowness or out-of-memory problems (PAQ8 needs up to 1.5 GB per thread). / Pomocne przy wolnym działaniu lub braku pamięci."
+      placeholder: "40 GB of photos, 16 GB RAM"
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: "Checklist / Lista kontrolna"
+      options:
+        - label: "I searched the existing issues and read the FAQ in the README. / Sprawdziłem istniejące zgłoszenia i FAQ w README."
+          required: true
+        - label: "I removed passwords and private data from everything I pasted. / Usunąłem hasła i prywatne dane ze wszystkiego, co wkleiłem."
+          required: true

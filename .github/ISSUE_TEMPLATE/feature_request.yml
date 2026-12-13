@@ -1,0 +1,75 @@
+name: "Feature request / Propozycja funkcji"
+description: "Suggest an improvement or a new feature. / Zaproponuj ulepszenie lub nową funkcję."
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Ideas are welcome, in English or Polish. This is a small hobby project, so please describe the problem you want to solve.
+        Pomysły są mile widziane, po angielsku lub po polsku. To mały projekt hobbystyczny, więc opisz przede wszystkim problem, który chcesz rozwiązać.
+  - type: input
+    id: version
+    attributes:
+      label: "Program version / Wersja programu"
+      placeholder: "2.3.0"
+  - type: dropdown
+    id: os
+    attributes:
+      label: "Operating system / System operacyjny"
+      description: "Where do you want the feature? / Gdzie ma działać funkcja?"
+      multiple: true
+      options:
+        - Windows
+        - Linux
+        - Both / Oba
+  - type: dropdown
+    id: area
+    attributes:
+      label: "Area / Obszar"
+      options:
+        - Graphical interface / Interfejs graficzny
+        - Command line / Wiersz poleceń
+        - Compression algorithm or archive format / Algorytm lub format archiwum
+        - Installer or packaging (MSI, AppImage, .deb, AUR, ...) / Instalator lub pakiety
+        - Documentation / Dokumentacja
+        - Other / Inne
+    validations:
+      required: true
+  - type: dropdown
+    id: algorithm
+    attributes:
+      label: "Algorithm concerned, if any / Dotyczy algorytmu"
+      options:
+        - Not applicable / Nie dotyczy
+        - PAQ1-PAQ6 (KGB2 format)
+        - PAQ7
+        - PAQ8
+        - Zstandard
+        - ZIP (Windows only)
+  - type: textarea
+    id: problem
+    attributes:
+      label: "Problem or use case / Problem lub scenariusz użycia"
+      description: "What are you trying to do, and what is hard today? / Co chcesz zrobić i co jest dziś trudne?"
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: "Proposed solution / Proponowane rozwiązanie"
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: "Alternatives and compatibility / Alternatywy i zgodność"
+      description: "Other tools that do it, workarounds. Would it change an archive format (old programs could not read it)? / Inne programy, obejścia. Czy zmieniłoby format archiwum?"
+  - type: dropdown
+    id: help
+    attributes:
+      label: "Can you help? / Czy możesz pomóc?"
+      options:
+        - I can test it / Mogę testować
+        - I can send a pull request / Mogę przesłać pull request
+        - Only the idea / Tylko pomysł

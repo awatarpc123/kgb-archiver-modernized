@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: "FAQ / Najczęstsze pytania (SmartScreen, old archives, passwords)"
+    url: https://github.com/awatarpc123/kgb-archiver-modernized#faq
+    about: "Please read this first. / Zajrzyj tu najpierw."
+  - name: "Original KGB Archiver 2 (SourceForge) - not this fork"
+    url: https://sourceforge.net/projects/kgbarchiver/
+    about: "This repository is an unofficial fork and is not affiliated with the original author. / To nieoficjalny fork, niezwiązany z autorem oryginału."
