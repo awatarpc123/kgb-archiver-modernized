@@ -63,23 +63,43 @@ kgb2_console -l archiwum    (lista)        kgb2_console -v archiwum    (test)
 
 ### Linux
 
-Na Linuksie (x86-64) działa wersja konsolowa `kgb`, z tymi samymi opcjami co `kgb2_console`. Czyta i zapisuje archiwa
-KGB2 (algorytmy 0–6, 7 z `-c`) i KGB3 (7, 8, 9) zgodne z wersją dla Windows. Archiwa samorozpakowujące (`-s`) i
-interfejs graficzny istnieją tylko na Windows; `kgb -s` kończy się komunikatem o błędzie.
+Na Linuksie (x86-64) działają dwa programy: konsolowy `kgb` (te same opcje co `kgb2_console`) i **interfejs graficzny
+`kgb-archiver`** (Qt 6) w stylu menedżera plików: drzewo katalogów, lista z grupami (katalogi, archiwa, pliki),
+pasek adresu, przeciąganie plików, okna „Nowe archiwum”, „Rozpakuj”, postępu i opcji, motyw jasny i ciemny, język
+polski i angielski. Oba czytają i zapisują archiwa KGB2 (algorytmy 0–6, 7 z `-c`) i KGB3 (7, 8, 9) zgodne z wersją
+dla Windows. Archiwa samorozpakowujące (`-s`), ZIP, wymazywanie plików i wyłączenie komputera po operacji istnieją
+tylko na Windows; `kgb -s` kończy się komunikatem o błędzie.
 
-* **Debian, Ubuntu:** pobierz `kgb_2.2.1-1_amd64.deb` z zakładki [Releases](../../releases) i zainstaluj:
-  `sudo apt install ./kgb_2.2.1-1_amd64.deb`. Paczka jest dla Ubuntu 24.04+ i Debiana 13+; na starszych
-  systemach zbuduj program ze źródeł.
-* **Arch Linux:** `packaging/aur/PKGBUILD` (pakiet `kgb-archiver`; jeszcze nie ma go w AUR): skopiuj katalog
-  `packaging/aur` i uruchom w nim `makepkg -si`.
+![kgb-archiver, motyw jasny](doc/screenshots/linux-light.png)
+![kgb-archiver, motyw ciemny](doc/screenshots/linux-dark.png)
+
+* **Debian, Ubuntu:** z zakładki [Releases](../../releases) pobierz `kgb_2.3.0-1_amd64.deb` (wiersz poleceń, bez Qt) i/lub
+  `kgb-archiver_2.3.0-1_amd64.deb` (interfejs graficzny z integracją z pulpitem) i zainstaluj:
+  `sudo apt install ./kgb-archiver_2.3.0-1_amd64.deb`. Paczki są dla Ubuntu 24.04+ i Debiana 13+; na starszych
+  systemach zbuduj program ze źródeł. Uwaga: w Debianie i Ubuntu istnieje już inny pakiet o nazwie `kgb`
+  (stary KGB Archiver 1.0); nasz `kgb` 2.3.0 go zastąpi.
+* **Arch Linux:** `packaging/aur/PKGBUILD` (pakiety `kgb-archiver-cli` i `kgb-archiver`; jeszcze nie ma ich w AUR):
+  skopiuj katalog `packaging/aur` i uruchom w nim `makepkg -si`.
 * **Ze źródeł:** potrzebne są CMake, kompilator C++17 i nagłówki OpenSSL (`libssl-dev`). Trzeba mieć procesor x86-64.
+  Interfejs graficzny wymaga jeszcze Qt 6 (Widgets, Svg, DBus, narzędzia Linguist; w Ubuntu: `qt6-base-dev
+  libqt6svg6-dev qt6-tools-dev qt6-l10n-tools`). Gdy Qt 6 nie ma, budowany jest tylko `kgb`; `-DKGB_BUILD_GUI=OFF`
+  wyłącza interfejs, `-DKGB_BUILD_GUI=ON` wymusza go.
 
 ```sh
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build
-sudo cmake --install build                # /usr/local/bin/kgb, man kgb
-bash linux/tests/run.sh build/linux/kgb    # testy (potrzebny python3)
+sudo cmake --install build                # /usr/local/bin/kgb i kgb-archiver, man, ikony, menu
+bash linux/tests/run.sh build/linux/kgb    # testy wiersza poleceń (potrzebny python3)
+ctest --test-dir build                     # testy wiersza poleceń i interfejsu graficznego (bez okien: Qt "offscreen")
 ```
+
+Interfejs graficzny: `kgb-archiver [archiwum.kgb | katalog]`, `kgb-archiver --compress pliki...` (okno „Nowe
+archiwum”), `--extract-here archiwum`, `--extract-to archiwum`. Pliki `.kgb` są skojarzone z programem (typ MIME
+`application/x-kgb-archive`), a menu kontekstowe Dolphina (KDE) i Plików GNOME (z `python3-nautilus`) ma pozycje „Spakuj do
+archiwum KGB…”, „Rozpakuj tutaj” i „Rozpakuj do…”. Jedna operacja naraz; priorytet w oknie postępu to wartość
+`nice` wątków roboczych (wyższy niż normalny wymaga uprawnień). Ustawienia: `~/.config/kgb-archiver/`. Zmienna
+`KGB_THEME=light|dark` wymusza motyw. Nie ma przeciągania zawartości archiwum na zewnątrz okna (rozpakuj, a potem
+przeciągnij pliki).
 
 ```sh
 kgb -a9 -m3 kopia.kgb Dokumenty/ zdjecie.jpg    # kompresja (Zstandard); katalogi są pakowane rekurencyjnie
@@ -177,23 +197,43 @@ kgb2_console -l archive     (list)         kgb2_console -v archive     (test)
 
 ### Linux
 
-On Linux (x86-64) the console version `kgb` has the same options as `kgb2_console`. It reads and writes KGB2
-(algorithms 0–6, and 7 with `-c`) and KGB3 (7, 8, 9) archives compatible with the Windows version. Self-extracting
-archives (`-s`) and the graphical interface exist only on Windows; `kgb -s` stops with an error message.
+On Linux (x86-64) there are two programs: the console version `kgb` (same options as `kgb2_console`) and the
+**graphical interface `kgb-archiver`** (Qt 6), a file manager with a built-in archiver: directory tree, a list with
+groups (directories, archives, files), address bar, drag and drop, the "New archive", "Extract", progress and options
+windows, light and dark theme, Polish and English. Both read and write KGB2 (algorithms 0–6, and 7 with `-c`) and KGB3
+(7, 8, 9) archives compatible with the Windows version. Self-extracting archives (`-s`), ZIP, wiping files and
+shutting the computer down after an operation exist only on Windows; `kgb -s` stops with an error message.
 
-* **Debian, Ubuntu:** download `kgb_2.2.1-1_amd64.deb` from [Releases](../../releases) and install it:
-  `sudo apt install ./kgb_2.2.1-1_amd64.deb`. The package is for Ubuntu 24.04+ and Debian 13+; on older
-  systems build from source.
-* **Arch Linux:** `packaging/aur/PKGBUILD` (package `kgb-archiver`, not in the AUR yet): copy `packaging/aur` and run
-  `makepkg -si` in it.
+![kgb-archiver, light theme](doc/screenshots/linux-light.png)
+![kgb-archiver, dark theme](doc/screenshots/linux-dark.png)
+
+* **Debian, Ubuntu:** download `kgb_2.3.0-1_amd64.deb` (command line, no Qt) and/or `kgb-archiver_2.3.0-1_amd64.deb`
+  (graphical interface with the desktop integration) from [Releases](../../releases) and install:
+  `sudo apt install ./kgb-archiver_2.3.0-1_amd64.deb`. The packages are for Ubuntu 24.04+ and Debian 13+; on older
+  systems build from source. Note: Debian and Ubuntu already have another package called `kgb` (the old
+  KGB Archiver 1.0); our `kgb` 2.3.0 replaces it.
+* **Arch Linux:** `packaging/aur/PKGBUILD` (packages `kgb-archiver-cli` and `kgb-archiver`, not in the AUR yet): copy
+  `packaging/aur` and run `makepkg -si` in it.
 * **From source:** needs CMake, a C++17 compiler and the OpenSSL headers (`libssl-dev`). The CPU must be x86-64.
+  The graphical interface also needs Qt 6 (Widgets, Svg, DBus, Linguist tools; on Ubuntu: `qt6-base-dev
+  libqt6svg6-dev qt6-tools-dev qt6-l10n-tools`). Without Qt 6 only `kgb` is built; `-DKGB_BUILD_GUI=OFF` skips the
+  interface, `-DKGB_BUILD_GUI=ON` makes it mandatory.
 
 ```sh
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build
-sudo cmake --install build                # /usr/local/bin/kgb, man kgb
-bash linux/tests/run.sh build/linux/kgb    # tests (needs python3)
+sudo cmake --install build                # /usr/local/bin/kgb and kgb-archiver, man pages, icons, menu entry
+bash linux/tests/run.sh build/linux/kgb    # command line tests (needs python3)
+ctest --test-dir build                     # command line and GUI tests (no windows: Qt "offscreen")
 ```
+
+The graphical interface: `kgb-archiver [archive.kgb | directory]`, `kgb-archiver --compress files...` (the "New
+archive" window), `--extract-here archive`, `--extract-to archive`. `.kgb` files are associated with the program (MIME
+type `application/x-kgb-archive`), and the context menus of Dolphin (KDE) and GNOME Files (with `python3-nautilus`) get
+"Compress to a KGB archive...", "Extract here" and "Extract to...". One operation at a time; the priority in the progress
+window is the `nice` value of the worker threads (higher than normal needs privileges). Settings are in
+`~/.config/kgb-archiver/`. `KGB_THEME=light|dark` forces the theme. The contents of an archive cannot be dragged out of
+the window (extract, then drag the files).
 
 ```sh
 kgb -a9 -m3 backup.kgb Documents/ photo.jpg     # compress (Zstandard); directories are archived recursively

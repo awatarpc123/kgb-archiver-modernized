@@ -56,6 +56,10 @@ License: BSD-3-clause
 Files: linux/* packaging/*
 Copyright: 2026 contributors to the modernized fork
 License: GPL-2+
+Comment: linux/gui/* is the graphical interface (kgb-archiver). It is linked dynamically with the Qt 6 libraries
+ (Copyright The Qt Company Ltd. and other contributors), which are not part of this package; Qt is available under the
+ LGPL-3 (and the GPL-2 / GPL-3). The icons in linux/gui/icons/ui and linux/gui/icons/qss were drawn for this project;
+ the application icon comes from src/ico/kgb.ico of the original program.
 
 License: GPL-2+
  This program is free software; you can redistribute it and/or modify it under the terms of the GNU General Public
