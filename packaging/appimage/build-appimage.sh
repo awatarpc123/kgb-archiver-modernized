@@ -169,20 +169,41 @@ glibc_report() { # appdir report-file
 	[ "$(printf '%s\n%s\n' "$overall" "$MAX_GLIBC" | sort -V | tail -1)" = "$MAX_GLIBC" ] || die "a file needs glibc $overall, more than the allowed $MAX_GLIBC"
 }
 
-# usr/share/doc: the licence texts of the bundled Debian libraries and the notice about Qt
+# usr/share/doc: the licence texts (GPL-2 of the program, LGPL-3 and GPL-3 for Qt, the Debian copyright files of the
+# bundled libraries) and the notice about the bundled libraries, with the way to replace Qt
 bundled_notice() { # appdir qtdir version
 	local ad=$1 qt=$2 version=$3 f pkg real seen=" " d=$1/usr/share/doc/kgb-archiver
-	mkdir -p "$d"
+	mkdir -p "$d/licenses"
+	install -m644 "$W/src/LICENSE" "$d/licenses/GPL-2.0.txt"
+	for f in LGPL-3 GPL-3; do
+		[ -f "/usr/share/common-licenses/$f" ] || die "/usr/share/common-licenses/$f is missing in the build environment"
+		install -m644 "/usr/share/common-licenses/$f" "$d/licenses/$f.0.txt"
+	done
 	{
-		echo "KGB Archiver $version - bundled libraries"
+		echo "KGB Archiver $version - bundled libraries and licences"
 		echo
-		echo "This AppImage contains KGB Archiver (GPL-2.0-or-later, see copyright) and the following libraries:"
+		echo "KGB Archiver itself is free software under the GNU General Public License, version 2 or (at your option) any later"
+		echo "version: licenses/GPL-2.0.txt (the copyright file of the program is usr/share/doc/kgb-archiver/copyright)."
+		echo "The source code of this version: https://github.com/awatarpc123/kgb-archiver-modernized (tag v$version)."
 		echo
-		echo "- Qt $QT_VERSION (QtCore, QtGui, QtWidgets, QtSvg, QtDBus, QtWaylandClient, platform plugins), the official binaries of"
-		echo "  The Qt Company, LGPL-3.0 (https://www.gnu.org/licenses/lgpl-3.0.html). Source code: https://download.qt.io/official_releases/qt/${QT_VERSION%.*}/$QT_VERSION/"
-		echo "  ICU (the libicu* libraries shipped with Qt): Unicode License (https://www.unicode.org/license.txt)."
-		echo "- the libraries of Debian 11 listed below, each with its licence in usr/share/doc/<package>/copyright."
-		echo "  OpenSSL (libcrypto) is under the OpenSSL licence / SSLeay licence, see usr/share/doc/libssl1.1/copyright."
+		echo "This AppImage also contains these libraries (all as ordinary shared libraries, usr/lib/*.so*):"
+		echo
+		echo "- Qt $QT_VERSION: QtCore, QtGui, QtWidgets, QtSvg, QtDBus, QtWaylandClient, QtXcbQpa, QtOpenGL and the Qt plugins"
+		echo "  (usr/plugins). The official binaries of The Qt Company, used under the GNU Lesser General Public License,"
+		echo "  version 3: licenses/LGPL-3.0.txt, which refers to the GNU General Public License, version 3: licenses/GPL-3.0.txt."
+		echo "  Qt is copyright (C) The Qt Company Ltd. and other contributors; see https://www.qt.io/licensing/"
+		echo "  Corresponding source code of Qt $QT_VERSION: https://download.qt.io/archive/qt/${QT_VERSION%.*}/$QT_VERSION/single/"
+		echo "  (the official binaries were built from it by The Qt Company; they are not modified here)."
+		echo "- ICU 56 (the libicu* libraries shipped with Qt): Unicode License, https://www.unicode.org/license.txt"
+		echo "- the Debian 11 libraries listed below (OpenSSL libcrypto, xcb, xkbcommon, glib, libpng, ...), unmodified, each with its"
+		echo "  copyright file in usr/share/doc/<package>/copyright."
+		echo
+		echo "Replacing Qt (LGPL-3.0 section 4): the Qt libraries are plain files, they are not linked statically into the programs."
+		echo "Extract the AppImage:        ./KGB_Archiver-$version-x86_64.AppImage --appimage-extract"
+		echo "Replace libQt6*.so.6 in squashfs-root/usr/lib and the plugins in squashfs-root/usr/plugins with your own build of"
+		echo "Qt ${QT_VERSION%.*} (the same minor version, binary compatible), then run squashfs-root/AppRun, or make a new AppImage"
+		echo "with appimagetool squashfs-root. The programs find the libraries through their RUNPATH (\$ORIGIN/../lib)."
+		echo "Rebuilding the whole AppImage: packaging/appimage/build-appimage.sh in the source repository."
 		echo
 		echo "Debian packages bundled:"
 	} >"$d/BUNDLED-LIBRARIES.txt"
@@ -199,7 +220,6 @@ bundled_notice() { # appdir qtdir version
 		fi
 	done < <(find "$ad/usr/lib" -maxdepth 1 -name '*.so*' -print0)
 }
-
 # =====================================================================================================================
 # outer part: prepares the source and starts the inner part (in the chroot)
 # =====================================================================================================================
