@@ -1,15 +1,18 @@
-# kgb - command line KGB Archiver 2 for Linux (x86-64).
+# kgb - command line KGB Archiver 2 for Linux (x86-64), and kgb-archiver, the Qt 6 graphical interface (linux/gui).
 #
 #   cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 #   cmake --build build
 #   sudo cmake --install build          (prefix /usr/local by default; -DCMAKE_INSTALL_PREFIX=/usr for packages)
 #
 # Needs: a C++17 compiler, CMake >= 3.16, OpenSSL (libcrypto) development files, pthreads.
+# The graphical interface (-DKGB_BUILD_GUI=ON, the default when Qt 6 is found) also needs Qt 6 Widgets, Svg, DBus
+# and the Linguist tools (qt6-base-dev, qt6-svg-dev, qt6-tools-dev, qt6-tools-dev-tools). The command line program
+# builds without Qt (-DKGB_BUILD_GUI=OFF). Installation components: "cli" (kgb) and "gui" (kgb-archiver).
 # The compression code is the same source as the Windows DLLs (src/paq0 ... src/paq8, src/kgbzstd, third_party/zstd),
 # linked into the executable (see codecs/*.cpp).
 cmake_minimum_required(VERSION 3.16)
 if(NOT PROJECT_NAME)
-  project(kgb VERSION 2.2.1 LANGUAGES C CXX)
+  project(kgb VERSION 2.3.0 LANGUAGES C CXX)
 endif()
 
 include(GNUInstallDirs)
@@ -82,23 +85,44 @@ list(APPEND KGB_OBJECTS $<TARGET_OBJECTS:kgb_aes>)
 add_library(kgb_registry OBJECT codecs/registry.cpp)
 list(APPEND KGB_OBJECTS $<TARGET_OBJECTS:kgb_registry>)
 
+# --- the codecs (legacy PAQ0-6, PAQ7, PAQ8, Zstandard, AES) as one static library shared by kgb and kgb-archiver ---
+add_library(kgbcodecs STATIC ${KGB_OBJECTS})
+target_link_libraries(kgbcodecs PUBLIC Threads::Threads)
+
 # --- the program ---
-add_executable(kgb kgb_main.cpp ${KGB_OBJECTS})
+add_executable(kgb kgb_main.cpp)
 target_compile_definitions(kgb PRIVATE KGB_VERSION="${KGB_VERSION}" KGB_HAVE_V3_LINUX=1)
 target_compile_options(kgb PRIVATE -fwrapv -fno-strict-aliasing -Wall -Wno-unused-function -Wno-sign-compare -Wno-parentheses -Wno-misleading-indentation -Wno-unused-variable -Wno-unused-but-set-variable -Wno-reorder)
 target_include_directories(kgb PRIVATE ${KGB_ROOT}/src)
-target_link_libraries(kgb PRIVATE OpenSSL::Crypto Threads::Threads)
+target_link_libraries(kgb PRIVATE kgbcodecs OpenSSL::Crypto Threads::Threads)
 
 # --- installation: binary, manual page (gzip -9n), copyright ---
-install(TARGETS kgb RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(TARGETS kgb RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT cli)
 find_program(GZIP_PROGRAM gzip)
 if(GZIP_PROGRAM)
   add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/kgb.1.gz
     COMMAND ${GZIP_PROGRAM} -9n -c ${CMAKE_CURRENT_LIST_DIR}/man/kgb.1 > ${CMAKE_CURRENT_BINARY_DIR}/kgb.1.gz
     DEPENDS ${CMAKE_CURRENT_LIST_DIR}/man/kgb.1 VERBATIM)
   add_custom_target(kgb_man ALL DEPENDS ${CMAKE_CURRENT_BINARY_DIR}/kgb.1.gz)
-  install(FILES ${CMAKE_CURRENT_BINARY_DIR}/kgb.1.gz DESTINATION ${CMAKE_INSTALL_MANDIR}/man1)
+  install(FILES ${CMAKE_CURRENT_BINARY_DIR}/kgb.1.gz DESTINATION ${CMAKE_INSTALL_MANDIR}/man1 COMPONENT cli)
 else()
-  install(FILES ${CMAKE_CURRENT_LIST_DIR}/man/kgb.1 DESTINATION ${CMAKE_INSTALL_MANDIR}/man1)
+  install(FILES ${CMAKE_CURRENT_LIST_DIR}/man/kgb.1 DESTINATION ${CMAKE_INSTALL_MANDIR}/man1 COMPONENT cli)
 endif()
-install(FILES ${CMAKE_CURRENT_LIST_DIR}/copyright DESTINATION ${CMAKE_INSTALL_DOCDIR})
+install(FILES ${CMAKE_CURRENT_LIST_DIR}/copyright DESTINATION ${CMAKE_INSTALL_DOCDIR} COMPONENT cli)
+
+# --- the graphical interface ---
+# KGB_BUILD_GUI: not given = build it when Qt 6 is found; ON = Qt 6 is required; OFF = command line program only.
+if(NOT DEFINED KGB_BUILD_GUI)
+  find_package(Qt6 QUIET COMPONENTS Widgets Svg DBus LinguistTools)
+  if(Qt6_FOUND)
+    set(KGB_BUILD_GUI ON)
+  else()
+    message(STATUS "Qt 6 (Widgets, Svg, DBus, LinguistTools) not found: kgb-archiver (the GUI) is not built")
+    set(KGB_BUILD_GUI OFF)
+  endif()
+endif()
+option(KGB_BUILD_GUI "Build kgb-archiver, the Qt 6 graphical interface" ON)
+if(KGB_BUILD_GUI)
+  find_package(Qt6 REQUIRED COMPONENTS Widgets Svg DBus LinguistTools)
+  add_subdirectory(gui)
+endif()

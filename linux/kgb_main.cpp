@@ -11,7 +11,7 @@
 #include "../src/compress.cpp"
 
 #ifndef KGB_VERSION
-#define KGB_VERSION "2.2.1"
+#define KGB_VERSION "2.3.0"
 #endif
 
 #define HEADER "KGB Archiver 2 console (format v2 and v3), version " KGB_VERSION "\t(c)2005-2007 Tomasz Pawlak\n\n"

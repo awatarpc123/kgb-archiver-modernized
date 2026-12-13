@@ -5,6 +5,13 @@
 #include <stdio.h>
 #include <string.h>
 #include <string>
+#include <atomic>
+
+//Set by the graphical front end (never by the command line program) to stop a running legacy (KGB2) compression or
+//extraction: the legacy compressors have no cancel hook, so the entry points handed out below throw
+//kgbLegacyAbort between two chunks and the front end catches it around createArchive / extractArchive.
+std::atomic<int> kgbLegacyAbortFlag(0);
+struct kgbLegacyAbort{};
 
 extern "C" {
 #define KGB_LEGACY(n) void kgbcompress##n(FILE *, char *, unsigned long long); void setMode##n(char); void kgbdecompress##n(FILE *, char *, unsigned long long); void kgbfinish##n();
@@ -17,7 +24,11 @@ KGB_BLOCK(7) KGB_BLOCK(8) KGB_BLOCK(9)
 struct Sym{ const char *name; void *fn; };
 struct Mod{ const Sym *syms; int n; void (*finish)(); };
 
-#define LEG(n) {"kgbcompress", (void*)&kgbcompress##n}, {"setMode", (void*)&setMode##n}, {"kgbdecompress", (void*)&kgbdecompress##n}
+//the entry points of the legacy compressors, with the abort check in front
+#define KGB_TRAMP(n) static void kgbtc##n(FILE *f, char *b, unsigned long long l){ if(kgbLegacyAbortFlag.load(std::memory_order_relaxed)) throw kgbLegacyAbort(); kgbcompress##n(f, b, l); } \
+	static void kgbtd##n(FILE *f, char *b, unsigned long long l){ if(kgbLegacyAbortFlag.load(std::memory_order_relaxed)) throw kgbLegacyAbort(); kgbdecompress##n(f, b, l); }
+KGB_TRAMP(0) KGB_TRAMP(1) KGB_TRAMP(2) KGB_TRAMP(3) KGB_TRAMP(4) KGB_TRAMP(5) KGB_TRAMP(6) KGB_TRAMP(7)
+#define LEG(n) {"kgbcompress", (void*)&kgbtc##n}, {"setMode", (void*)&setMode##n}, {"kgbdecompress", (void*)&kgbtd##n}
 #define BLK(n) {"kgbBlockVersion", (void*)&kgbBlockVersion##n}, {"kgbBlockBound", (void*)&kgbBlockBound##n}, {"kgbBlockMemory", (void*)&kgbBlockMemory##n}, \
 	{"kgbBlockCompress", (void*)&kgbBlockCompress##n}, {"kgbBlockDecompress", (void*)&kgbBlockDecompress##n}
 
