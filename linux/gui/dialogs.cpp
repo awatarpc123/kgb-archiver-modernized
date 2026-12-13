@@ -401,7 +401,7 @@ void PropertiesDialog::accept()
 AboutDialog::AboutDialog(QWidget *parent) : QDialog(parent)
 {
     setWindowTitle(tr("About KGB Archiver 2"));
-    setMinimumSize(560, 560);
+    setMinimumSize(640, 580);
     auto *root = new QVBoxLayout(this);
     root->setContentsMargins(20, 18, 20, 16);
     root->setSpacing(12);
@@ -461,14 +461,16 @@ AboutDialog::AboutDialog(QWidget *parent) : QDialog(parent)
     QLabel *p2 = new QLabel(tr("Original project: %1").arg(QStringLiteral("<a href=\"https://sourceforge.net/projects/kgbarchiver/\">https://sourceforge.net/projects/kgbarchiver/</a>")));
     p2->setOpenExternalLinks(true);
     p2->setTextInteractionFlags(Qt::TextBrowserInteraction);
+    // the links have rows of their own (they may be long), the button is on a separate row below
+    p1->setWordWrap(true);
+    p2->setWordWrap(true);
+    root->addWidget(p1);
+    root->addWidget(p2);
     auto *bottom = new QHBoxLayout;
-    auto *links = new QVBoxLayout;
-    links->addWidget(p1);
-    links->addWidget(p2);
-    bottom->addLayout(links, 1);
+    bottom->addStretch(1);
     QPushButton *ok = new QPushButton(tr("OK"));
     ok->setDefault(true);
     connect(ok, &QPushButton::clicked, this, &QDialog::accept);
-    bottom->addWidget(ok, 0, Qt::AlignBottom);
+    bottom->addWidget(ok);
     root->addLayout(bottom);
 }

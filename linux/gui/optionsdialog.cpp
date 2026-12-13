@@ -122,17 +122,25 @@ OptionsDialog::OptionsDialog(QWidget *parent) : QDialog(parent)
     grid->setVerticalSpacing(6);
     int r = 0;
     for (const IntegrationItem &it : integrationState()) {
-        grid->addWidget(new QLabel(it.what), r, 0);
-        QLabel *state = new QLabel(it.installed ? tr("Installed") : tr("Not installed"));
-        state->setObjectName(it.installed ? QStringLiteral("statValue") : QStringLiteral("muted"));
-        grid->addWidget(state, r, 1);
+        // the name and, under it, the place found; both wrap, so nothing is clipped in a narrow dialog
+        auto *text = new QVBoxLayout;
+        text->setSpacing(1);
+        QLabel *what = new QLabel(it.what);
+        what->setWordWrap(true);
+        text->addWidget(what);
         QLabel *d = new QLabel(it.detail);
         d->setObjectName(QStringLiteral("muted"));
+        d->setWordWrap(true);
         d->setTextInteractionFlags(Qt::TextSelectableByMouse);
-        grid->addWidget(d, r, 2);
+        d->setVisible(!it.detail.isEmpty());
+        text->addWidget(d);
+        grid->addLayout(text, r, 0);
+        QLabel *state = new QLabel(it.installed ? tr("Installed") : tr("Not installed"));
+        state->setObjectName(it.installed ? QStringLiteral("statValue") : QStringLiteral("muted"));
+        grid->addWidget(state, r, 1, Qt::AlignTop);
         r++;
     }
-    grid->setColumnStretch(2, 1);
+    grid->setColumnStretch(0, 1);
     il->addWidget(UiH::card(tr("Desktop integration"), grid));
     QPushButton *def = new QPushButton(tr("Open .kgb archives with KGB Archiver"));
     connect(def, &QPushButton::clicked, this, [this]() {
