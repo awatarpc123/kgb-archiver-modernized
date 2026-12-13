@@ -1,0 +1,23 @@
+[Desktop Entry]
+Type=Application
+Name=KGB Archiver
+GenericName=Archive manager
+GenericName[pl]=Menedżer archiwów
+Comment=Create, open and extract KGB archives (PAQ and Zstandard)
+Comment[pl]=Twórz, otwieraj i rozpakowuj archiwa KGB (PAQ i Zstandard)
+Keywords=archive;compress;extract;kgb;paq;zstd;
+Keywords[pl]=archiwum;kompresja;rozpakuj;kgb;paq;zstd;
+Exec=kgb-archiver %f
+Icon=kgb-archiver
+Terminal=false
+StartupNotify=true
+StartupWMClass=kgb-archiver
+Categories=Utility;Archiving;Compression;Qt;
+MimeType=application/x-kgb-archive;
+Actions=NewArchive;
+
+[Desktop Action NewArchive]
+Name=New archive
+Name[pl]=Nowe archiwum
+Exec=kgb-archiver
+Icon=kgb-archiver

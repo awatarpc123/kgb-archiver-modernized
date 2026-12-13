@@ -1,0 +1,77 @@
+.TH KGB-ARCHIVER 1 "December 2026" "kgb-archiver 2.3.0" "User Commands"
+.SH NAME
+kgb-archiver \- KGB Archiver 2, graphical file manager and archiver (Qt 6)
+.SH SYNOPSIS
+.B kgb-archiver
+[\fIoptions\fR] [\fIarchive.kgb\fR | \fIdirectory\fR]
+.br
+.B kgb-archiver \-\-compress
+.I file_or_directory
+\&...
+.br
+.B kgb-archiver \-\-extract\-here
+.I archive
+.br
+.B kgb-archiver \-\-extract\-to
+.I archive
+.SH DESCRIPTION
+.B kgb-archiver
+is the graphical interface of KGB Archiver 2: a file manager (directory tree, list of files with groups of
+directories, archives and files, address bar, drag and drop) with a built-in archiver. It opens, tests and extracts KGB
+archives (the old format KGB2 and the multithreaded format KGB3) and creates new ones with the algorithms PAQ1\-PAQ8 and
+Zstandard. It uses the same archive engine as the command line program
+.BR kgb (1).
+.PP
+Without arguments the program opens the file manager in the last directory. An archive given as the argument is opened
+in the file manager (the password is asked for when the archive is encrypted).
+.SH OPTIONS
+.TP
+.B \-\-compress \fIfile\fR...
+Opens the "New archive" window for the given files and directories (used by the context menus of the file managers).
+.TP
+.B \-\-extract\-here \fIarchive\fR
+Extracts the archive next to it, asking what to do with files that exist already.
+.TP
+.B \-\-extract\-to \fIarchive\fR
+Opens the "Extract" window.
+.TP
+.B \-\-lang \fIpl\fR|\fIen\fR
+Language of the interface for this run (the default comes from the options window, then from the system locale).
+.TP
+.B \-\-theme \fIlight\fR|\fIdark\fR
+Colour scheme for this run.
+.TP
+.B \-\-version
+Prints the version.
+.TP
+.B \-\-help
+Prints a short help.
+.TP
+.B \-\-kgb\-screenshots \fIdirectory\fR
+Test mode: renders every window of the program into PNG files (both languages, both colour schemes). Works only with
+QT_QPA_PLATFORM=offscreen.
+.SH ENVIRONMENT
+.TP
+.B KGB_THEME
+.IR light " or " dark :
+overrides the colour scheme.
+.TP
+.B KGB_CONFIG_DIR
+Directory of the settings file (default: ~/.config/kgb-archiver).
+.SH NOTES
+Only one archive operation runs at a time. The self-extracting archives (SFX), ZIP, the wiping of files, the shutdown of
+the computer after the operation and the "run in the background" button of the Windows program do not exist in the
+Linux version. The priority selected in the progress window is the nice value of the worker threads; a priority higher
+than normal needs privileges.
+.SH FILES
+.TP
+.I ~/.config/kgb-archiver/kgb-archiver.conf
+Settings.
+.SH SEE ALSO
+.BR kgb (1)
+.SH LICENSE
+GNU General Public License, version 2 or later. There is no warranty. Keep backups and test archives before deleting
+the originals.
+.SH AUTHORS
+KGB Archiver 2 was written by Tomasz Pawlak. The modernized edition and the Linux version: contributors to
+https://github.com/awatarpc123/kgb-archiver-modernized

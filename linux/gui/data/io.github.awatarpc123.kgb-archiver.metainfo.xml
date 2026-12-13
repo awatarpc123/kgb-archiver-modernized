@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.awatarpc123.kgb-archiver</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-2.0-or-later</project_license>
+  <name>KGB Archiver</name>
+  <summary>Archive manager for KGB archives with PAQ and Zstandard compression</summary>
+  <summary xml:lang="pl">Menedżer archiwów KGB z kompresją PAQ i Zstandard</summary>
+  <developer id="io.github.awatarpc123">
+    <name>KGB Archiver Modernized contributors</name>
+  </developer>
+  <description>
+    <p>KGB Archiver 2 is a file archiver with a very high compression ratio. This is the modernized edition of the original program by Tomasz Pawlak: a file manager with a built-in archiver that creates, opens, tests and extracts KGB archives.</p>
+    <p xml:lang="pl">KGB Archiver 2 to archiwizator plików o bardzo wysokim stopniu kompresji. To zmodernizowane wydanie oryginalnego programu Tomasza Pawlaka: menedżer plików z wbudowanym archiwizatorem, który tworzy, otwiera, testuje i rozpakowuje archiwa KGB.</p>
+    <p>Features:</p>
+    <p xml:lang="pl">Możliwości:</p>
+    <ul>
+      <li>Compression algorithms PAQ1 to PAQ8 and Zstandard, ten compression levels</li>
+      <li xml:lang="pl">Algorytmy kompresji od PAQ1 do PAQ8 i Zstandard, dziesięć poziomów kompresji</li>
+      <li>The multithreaded KGB3 format with AES-256-GCM encryption (file names are encrypted too) and the old KGB2 format for compatibility with the original program</li>
+      <li xml:lang="pl">Wielowątkowy format KGB3 z szyfrowaniem AES-256-GCM (nazwy plików też są szyfrowane) oraz stary format KGB2 dla zgodności z oryginalnym programem</li>
+      <li>A file manager window with a directory tree, groups of files and archives, drag and drop</li>
+      <li xml:lang="pl">Okno menedżera plików z drzewem katalogów, grupami plików i archiwów oraz przeciąganiem i upuszczaniem</li>
+      <li>Light and dark theme, English and Polish interface</li>
+      <li xml:lang="pl">Jasny i ciemny motyw, interfejs po polsku i angielsku</li>
+      <li>Integration with Dolphin and GNOME Files</li>
+      <li xml:lang="pl">Integracja z Dolphinem i Plikami GNOME</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">kgb-archiver.desktop</launchable>
+  <provides>
+    <binary>kgb-archiver</binary>
+    <mediatype>application/x-kgb-archive</mediatype>
+  </provides>
+  <categories>
+    <category>Utility</category>
+    <category>Archiving</category>
+    <category>Compression</category>
+  </categories>
+  <keywords>
+    <keyword>archive</keyword>
+    <keyword>compression</keyword>
+    <keyword>kgb</keyword>
+    <keyword>paq</keyword>
+    <keyword>zstd</keyword>
+  </keywords>
+  <url type="homepage">https://github.com/awatarpc123/kgb-archiver-modernized</url>
+  <url type="bugtracker">https://github.com/awatarpc123/kgb-archiver-modernized/issues</url>
+  <url type="vcs-browser">https://github.com/awatarpc123/kgb-archiver-modernized</url>
+  <screenshots>
+    <screenshot type="default">
+      <image type="source">https://raw.githubusercontent.com/awatarpc123/kgb-archiver-modernized/main/doc/screenshots/linux-light.png</image>
+      <caption>The main window (light theme)</caption>
+    </screenshot>
+    <screenshot>
+      <image type="source">https://raw.githubusercontent.com/awatarpc123/kgb-archiver-modernized/main/doc/screenshots/linux-dark.png</image>
+      <caption>The main window (dark theme)</caption>
+    </screenshot>
+  </screenshots>
+  <content_rating type="oars-1.1"/>
+  <requires>
+    <display_length compare="ge">500</display_length>
+  </requires>
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+  </supports>
+  <releases>
+    <release version="2.3.0" date="2026-12-13">
+      <description>
+        <p>New: the graphical interface for Linux (Qt 6), desktop integration (Dolphin, GNOME Files), Polish and English translation.</p>
+      </description>
+    </release>
+  </releases>
+</component>

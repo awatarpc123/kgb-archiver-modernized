@@ -1,0 +1,22 @@
+[Desktop Entry]
+Type=Service
+Name=KGB Archiver
+Name[pl]=KGB Archiver
+# KDE Frameworks 5 needs the service type, Frameworks 6 only the MIME types
+X-KDE-ServiceTypes=KonqPopupMenu/Plugin
+MimeType=application/x-kgb-archive;
+Actions=kgbExtractHere;kgbExtractTo;
+X-KDE-Priority=TopLevel
+X-KDE-StartupNotify=false
+
+[Desktop Action kgbExtractHere]
+Name=Extract here
+Name[pl]=Rozpakuj tutaj
+Icon=kgb-archiver
+Exec=kgb-archiver --extract-here %f
+
+[Desktop Action kgbExtractTo]
+Name=Extract to...
+Name[pl]=Rozpakuj do…
+Icon=kgb-archiver
+Exec=kgb-archiver --extract-to %f

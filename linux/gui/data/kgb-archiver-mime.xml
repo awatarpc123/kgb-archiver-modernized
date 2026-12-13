@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-kgb-archive">
+    <comment>KGB archive</comment>
+    <comment xml:lang="pl">Archiwum KGB</comment>
+    <acronym>KGB</acronym>
+    <expanded-acronym>KGB Archiver archive</expanded-acronym>
+    <icon name="kgb-archiver"/>
+    <generic-icon name="package-x-generic"/>
+    <glob pattern="*.kgb"/>
+    <!-- the first characters of the file are "KGB2" (old format) or "KGB3", each one as UTF-16LE -->
+    <magic priority="60">
+      <match type="string" value="K\000G\000B\0002\000" offset="0"/>
+      <match type="string" value="K\000G\000B\0003\000" offset="0"/>
+    </magic>
+  </mime-type>
+</mime-info>
