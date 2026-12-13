@@ -1,27 +1,45 @@
 # Maintainer: set your own name and e-mail before uploading to the AUR
-pkgname=kgb-archiver
-pkgver=2.2.1
+#
+# Two packages from one source:
+#   kgb-archiver-cli   the command line program "kgb" (no Qt)
+#   kgb-archiver       the Qt 6 graphical interface "kgb-archiver" with the desktop integration
+pkgbase=kgb-archiver
+pkgname=('kgb-archiver-cli' 'kgb-archiver')
+pkgver=2.3.0
 pkgrel=1
-pkgdesc='KGB Archiver 2 - Modernized: command line archiver with PAQ compression (KGB2 and KGB3 formats)'
 arch=('x86_64')
 url='https://github.com/awatarpc123/kgb-archiver-modernized'
 license=('GPL-2.0-or-later')
-depends=('openssl' 'gcc-libs')
-makedepends=('cmake')
-source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('ce4f339e7ba315880e33665370842d6e199c4ef310deae75b9ad6588d1ead3b8')
+makedepends=('cmake' 'qt6-base' 'qt6-svg' 'qt6-tools' 'openssl')
+source=("$pkgbase-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+# TODO: the tag v2.3.0 does not exist yet; after publishing it run "updpkgsums" (or makepkg -g) and put the sum here
+sha256sums=('SKIP')
+
+_srcdir="kgb-archiver-modernized-$pkgver"
 
 build() {
-  cmake -S "kgb-archiver-modernized-$pkgver" -B build \
+  cmake -S "$_srcdir" -B build \
     -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_INSTALL_PREFIX=/usr \
     -DCMAKE_INSTALL_DOCDIR=share/doc/kgb \
+    -DKGB_BUILD_GUI=ON \
     -Wno-dev
   cmake --build build
 }
 
-package() {
-  DESTDIR="$pkgdir" cmake --install build
-  # the licence text of the project and the Debian style copyright file with the third party licences
-  install -Dm644 "kgb-archiver-modernized-$pkgver/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+package_kgb-archiver-cli() {
+  pkgdesc='KGB Archiver 2 - Modernized: command line archiver with PAQ and Zstandard compression (KGB2 and KGB3 formats)'
+  depends=('openssl' 'gcc-libs')
+  DESTDIR="$pkgdir" cmake --install build --component cli
+  # the licence text of the project (the copyright file with the third party licences is installed by cmake)
+  install -Dm644 "$_srcdir/LICENSE" "$pkgdir/usr/share/licenses/kgb-archiver-cli/LICENSE"
+}
+
+package_kgb-archiver() {
+  pkgdesc='KGB Archiver 2 - Modernized: Qt 6 graphical archiver and file manager (PAQ and Zstandard, KGB2 and KGB3 formats)'
+  depends=('qt6-base' 'qt6-svg' 'hicolor-icon-theme' 'shared-mime-info' 'openssl' 'gcc-libs')
+  optdepends=('kgb-archiver-cli: the command line program kgb'
+              'python-nautilus: context menu entries in GNOME Files')
+  DESTDIR="$pkgdir" cmake --install build --component gui
+  install -Dm644 "$_srcdir/LICENSE" "$pkgdir/usr/share/licenses/kgb-archiver/LICENSE"
 }

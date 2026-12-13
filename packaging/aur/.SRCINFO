@@ -1,14 +1,29 @@
 pkgbase = kgb-archiver
-	pkgdesc = KGB Archiver 2 - Modernized: command line archiver with PAQ compression (KGB2 and KGB3 formats)
-	pkgver = 2.2.1
+	pkgver = 2.3.0
 	pkgrel = 1
 	url = https://github.com/awatarpc123/kgb-archiver-modernized
 	arch = x86_64
 	license = GPL-2.0-or-later
 	makedepends = cmake
+	makedepends = qt6-base
+	makedepends = qt6-svg
+	makedepends = qt6-tools
+	makedepends = openssl
+	source = kgb-archiver-2.3.0.tar.gz::https://github.com/awatarpc123/kgb-archiver-modernized/archive/refs/tags/v2.3.0.tar.gz
+	sha256sums = SKIP
+
+pkgname = kgb-archiver-cli
+	pkgdesc = KGB Archiver 2 - Modernized: command line archiver with PAQ and Zstandard compression (KGB2 and KGB3 formats)
 	depends = openssl
 	depends = gcc-libs
-	source = kgb-archiver-2.2.1.tar.gz::https://github.com/awatarpc123/kgb-archiver-modernized/archive/refs/tags/v2.2.1.tar.gz
-	sha256sums = ce4f339e7ba315880e33665370842d6e199c4ef310deae75b9ad6588d1ead3b8
 
 pkgname = kgb-archiver
+	pkgdesc = KGB Archiver 2 - Modernized: Qt 6 graphical archiver and file manager (PAQ and Zstandard, KGB2 and KGB3 formats)
+	depends = qt6-base
+	depends = qt6-svg
+	depends = hicolor-icon-theme
+	depends = shared-mime-info
+	depends = openssl
+	depends = gcc-libs
+	optdepends = kgb-archiver-cli: the command line program kgb
+	optdepends = python-nautilus: context menu entries in GNOME Files
