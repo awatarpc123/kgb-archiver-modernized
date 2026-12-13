@@ -12,8 +12,7 @@ url='https://github.com/awatarpc123/kgb-archiver-modernized'
 license=('GPL-2.0-or-later')
 makedepends=('cmake' 'qt6-base' 'qt6-svg' 'qt6-tools' 'openssl')
 source=("$pkgbase-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
-# TODO: the tag v2.3.0 does not exist yet; after publishing it run "updpkgsums" (or makepkg -g) and put the sum here
-sha256sums=('SKIP')
+sha256sums=('caafa9284210159314bd9ce4aeb484c0b7b36be55d4a8709a2d748452b547aa8')
 
 _srcdir="kgb-archiver-modernized-$pkgver"
 

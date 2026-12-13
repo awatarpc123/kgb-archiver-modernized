@@ -10,7 +10,7 @@ pkgbase = kgb-archiver
 	makedepends = qt6-tools
 	makedepends = openssl
 	source = kgb-archiver-2.3.0.tar.gz::https://github.com/awatarpc123/kgb-archiver-modernized/archive/refs/tags/v2.3.0.tar.gz
-	sha256sums = SKIP
+	sha256sums = caafa9284210159314bd9ce4aeb484c0b7b36be55d4a8709a2d748452b547aa8
 
 pkgname = kgb-archiver-cli
 	pkgdesc = KGB Archiver 2 - Modernized: command line archiver with PAQ and Zstandard compression (KGB2 and KGB3 formats)
