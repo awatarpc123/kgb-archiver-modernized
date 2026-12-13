@@ -1,7 +1,8 @@
 #!/bin/sh
 # Builds two Debian packages from this source tree (Debian, Ubuntu and derivatives; amd64 only):
 #
-#   kgb_<version>-<revision>_amd64.deb            the command line program "kgb" (no Qt needed)
+#   kgb-archiver-cli_<version>-<revision>_amd64.deb   the command line program "kgb" (no Qt needed); it replaces the
+#                                                    packages called kgb (the old 1.0b4 of Debian and Ubuntu, our 2.2.1)
 #   kgb-archiver_<version>-<revision>_amd64.deb   the graphical interface "kgb-archiver" with the desktop integration
 #
 #   packaging/deb/build-deb.sh [output-directory]       (default: the current directory)
@@ -9,7 +10,7 @@
 # Needs: cmake, ninja-build or make, g++, libssl-dev, gzip, dpkg-dev (dpkg-deb, dpkg-shlibdeps, dpkg-buildflags) and
 # binutils (strip). For the graphical package also qt6-base-dev, libqt6svg6-dev and qt6-tools-dev (lrelease); when Qt 6
 # is not found only the "kgb" package is built (KGB_DEB_GUI=0 forces that, KGB_DEB_GUI=1 makes Qt mandatory).
-# Run lintian on the results: lintian kgb_*.deb kgb-archiver_*.deb
+# Run lintian on the results: lintian kgb-archiver-cli_*.deb kgb-archiver_*.deb
 #
 # Environment:
 #   KGB_DEB_REVISION     Debian revision (default 1)
@@ -45,15 +46,15 @@ command -v ninja >/dev/null 2>&1 && GEN="-G Ninja"
 case $GUI in 0) GUIOPT=-DKGB_BUILD_GUI=OFF ;; 1) GUIOPT=-DKGB_BUILD_GUI=ON ;; *) GUIOPT= ;; esac
 # shellcheck disable=SC2086
 cmake -S "$ROOT" -B "$BUILD" $GEN -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr \
-	-DCMAKE_INSTALL_DOCDIR=share/doc/kgb -DCMAKE_SKIP_RPATH=ON $GUIOPT
+	-DCMAKE_INSTALL_DOCDIR=share/doc/kgb-archiver-cli -DCMAKE_SKIP_RPATH=ON $GUIOPT
 cmake --build "$BUILD" -j "$(nproc)"
 HAVE_GUI=0
 [ -x "$BUILD/linux/gui/kgb-archiver" ] && HAVE_GUI=1
 
 # make_package <package> <cmake component> <binary> <doc directory> <changelog text> <section>
-#              <extra Depends> <Recommends> <Suggests>      (the Description field comes on the standard input)
+#              <extra Depends> <Recommends> <Suggests> <Conflicts and Replaces>      (the Description field comes on the standard input)
 make_package() {
-	PKG=$1 COMP=$2 BIN=$3 DOCNAME=$4 CHANGES=$5 SECTION=$6 EXTRA=$7 RECOMMENDS=$8 SUGGESTS=$9
+	PKG=$1 COMP=$2 BIN=$3 DOCNAME=$4 CHANGES=$5 SECTION=$6 EXTRA=$7 RECOMMENDS=$8 SUGGESTS=$9 CONFLICTS=${10:-}
 	STAGE=$TMP/stage-$PKG
 	mkdir -p "$STAGE"
 	DESTDIR=$STAGE cmake --install "$BUILD" --component "$COMP"
@@ -90,6 +91,7 @@ make_package() {
 		echo "Depends: $DEPS"
 		[ -z "$RECOMMENDS" ] || echo "Recommends: $RECOMMENDS"
 		[ -z "$SUGGESTS" ] || echo "Suggests: $SUGGESTS"
+		[ -z "$CONFLICTS" ] || { echo "Conflicts: $CONFLICTS"; echo "Replaces: $CONFLICTS"; }
 		echo "Section: $SECTION"
 		echo "Priority: optional"
 		echo "Homepage: https://github.com/awatarpc123/kgb-archiver-modernized"
@@ -110,15 +112,18 @@ make_package() {
 	dpkg-deb --info "$OUT" | sed -n '/Package:/,/Description:/p'
 }
 
-make_package kgb cli kgb kgb \
+make_package kgb-archiver-cli cli kgb kgb-archiver-cli \
 	"  * Command line program of KGB Archiver 2 - Modernized $VERSION.
   * Reads and writes KGB2 and KGB3, compatible with the Windows version." \
-	utils "" "" "kgb-archiver" <<'DESC'
+	utils "" "" "kgb-archiver" "kgb" <<'DESC'
 Description: command line archiver with PAQ and Zstandard compression
- KGB Archiver 2 - Modernized, the command line version. It creates and extracts
- KGB2 archives (PAQ0 to PAQ8 compressors) and the newer KGB3 archives (PAQ7,
- PAQ8 and Zstandard, block based, multi-threaded), optionally encrypted with
- AES-256-GCM. The archives are interchangeable with the Windows version.
+ KGB Archiver 2 - Modernized, the command line version (the program kgb). It
+ creates and extracts KGB2 archives (PAQ0 to PAQ8 compressors) and the newer
+ KGB3 archives (PAQ7, PAQ8 and Zstandard, block based, multi-threaded),
+ optionally encrypted with AES-256-GCM. The archives are interchangeable with
+ the Windows version.
+ .
+ This package replaces the package kgb (the old KGB Archiver 1.0).
  .
  The PAQ7 and PAQ8 modes are slow and need a lot of memory (see the manual
  page). The graphical interface is in the package kgb-archiver; the
@@ -130,7 +135,7 @@ if [ "$HAVE_GUI" = 1 ]; then
 		"  * Graphical interface of KGB Archiver 2 - Modernized $VERSION (Qt 6):
     file manager, archive window, progress window, Polish and English.
   * Desktop integration: menu entry, MIME type, Dolphin and GNOME Files menus." \
-		utils "hicolor-icon-theme, shared-mime-info" "kgb, qt6-translations-l10n" "python3-nautilus" <<'DESC'
+		utils "hicolor-icon-theme, shared-mime-info" "kgb-archiver-cli, qt6-translations-l10n" "python3-nautilus" <<'DESC'
 Description: graphical archiver and file manager for KGB archives
  KGB Archiver 2 - Modernized with a Qt 6 graphical interface: a file manager
  with a directory tree and an address bar that also opens, tests and extracts
@@ -141,7 +146,7 @@ Description: graphical archiver and file manager for KGB archives
  the context menu entries of Dolphin (KDE) and, with python3-nautilus, of GNOME
  Files. The interface is available in Polish and English, with a light and a
  dark theme. It contains the archive engine itself; the command line program
- is in the package kgb.
+ is in the package kgb-archiver-cli.
 DESC
 else
 	echo "Qt 6 was not found: the package kgb-archiver was not built" >&2

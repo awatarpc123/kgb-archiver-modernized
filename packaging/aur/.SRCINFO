@@ -16,6 +16,7 @@ pkgname = kgb-archiver-cli
 	pkgdesc = KGB Archiver 2 - Modernized: command line archiver with PAQ and Zstandard compression (KGB2 and KGB3 formats)
 	depends = openssl
 	depends = gcc-libs
+	conflicts = kgb
 
 pkgname = kgb-archiver
 	pkgdesc = KGB Archiver 2 - Modernized: Qt 6 graphical archiver and file manager (PAQ and Zstandard, KGB2 and KGB3 formats)

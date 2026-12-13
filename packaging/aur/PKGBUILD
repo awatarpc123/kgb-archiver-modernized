@@ -21,7 +21,7 @@ build() {
   cmake -S "$_srcdir" -B build \
     -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_INSTALL_PREFIX=/usr \
-    -DCMAKE_INSTALL_DOCDIR=share/doc/kgb \
+    -DCMAKE_INSTALL_DOCDIR=share/doc/kgb-archiver-cli \
     -DKGB_BUILD_GUI=ON \
     -Wno-dev
   cmake --build build
@@ -30,6 +30,8 @@ build() {
 package_kgb-archiver-cli() {
   pkgdesc='KGB Archiver 2 - Modernized: command line archiver with PAQ and Zstandard compression (KGB2 and KGB3 formats)'
   depends=('openssl' 'gcc-libs')
+  # another package called kgb (the old KGB Archiver 1.0) owns /usr/bin/kgb too
+  conflicts=('kgb')
   DESTDIR="$pkgdir" cmake --install build --component cli
   # the licence text of the project (the copyright file with the third party licences is installed by cmake)
   install -Dm644 "$_srcdir/LICENSE" "$pkgdir/usr/share/licenses/kgb-archiver-cli/LICENSE"

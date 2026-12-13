@@ -73,11 +73,12 @@ tylko na Windows; `kgb -s` kończy się komunikatem o błędzie.
 ![kgb-archiver, motyw jasny](doc/screenshots/linux-light.png)
 ![kgb-archiver, motyw ciemny](doc/screenshots/linux-dark.png)
 
-* **Debian, Ubuntu:** z zakładki [Releases](../../releases) pobierz `kgb_2.3.0-1_amd64.deb` (wiersz poleceń, bez Qt) i/lub
-  `kgb-archiver_2.3.0-1_amd64.deb` (interfejs graficzny z integracją z pulpitem) i zainstaluj:
-  `sudo apt install ./kgb-archiver_2.3.0-1_amd64.deb`. Paczki są dla Ubuntu 24.04+ i Debiana 13+; na starszych
+* **Debian, Ubuntu:** z zakładki [Releases](../../releases) pobierz `kgb-archiver-cli_2.3.0-1_amd64.deb` (wiersz poleceń, bez Qt)
+  i/lub `kgb-archiver_2.3.0-1_amd64.deb` (interfejs graficzny z integracją z pulpitem) i zainstaluj oba:
+  `sudo apt install ./kgb-archiver-cli_2.3.0-1_amd64.deb ./kgb-archiver_2.3.0-1_amd64.deb`. Paczki są dla Ubuntu 24.04+ i Debiana 13+; na starszych
   systemach zbuduj program ze źródeł. Uwaga: w Debianie i Ubuntu istnieje już inny pakiet o nazwie `kgb`
-  (stary KGB Archiver 1.0); nasz `kgb` 2.3.0 go zastąpi.
+  (stary KGB Archiver 1.0b4, też z `/usr/bin/kgb`) i nasz wcześniejszy pakiet `kgb` 2.2.1; `kgb-archiver-cli` ma
+  `Conflicts: kgb` i `Replaces: kgb`, więc `apt` je zastąpi.
 * **Arch Linux:** `packaging/aur/PKGBUILD` (pakiety `kgb-archiver-cli` i `kgb-archiver`; jeszcze nie ma ich w AUR):
   skopiuj katalog `packaging/aur` i uruchom w nim `makepkg -si`.
 * **Ze źródeł:** potrzebne są CMake, kompilator C++17 i nagłówki OpenSSL (`libssl-dev`). Trzeba mieć procesor x86-64.
@@ -207,11 +208,13 @@ shutting the computer down after an operation exist only on Windows; `kgb -s` st
 ![kgb-archiver, light theme](doc/screenshots/linux-light.png)
 ![kgb-archiver, dark theme](doc/screenshots/linux-dark.png)
 
-* **Debian, Ubuntu:** download `kgb_2.3.0-1_amd64.deb` (command line, no Qt) and/or `kgb-archiver_2.3.0-1_amd64.deb`
-  (graphical interface with the desktop integration) from [Releases](../../releases) and install:
-  `sudo apt install ./kgb-archiver_2.3.0-1_amd64.deb`. The packages are for Ubuntu 24.04+ and Debian 13+; on older
+* **Debian, Ubuntu:** download `kgb-archiver-cli_2.3.0-1_amd64.deb` (command line, no Qt) and/or
+  `kgb-archiver_2.3.0-1_amd64.deb` (graphical interface with the desktop integration) from
+  [Releases](../../releases) and install both:
+  `sudo apt install ./kgb-archiver-cli_2.3.0-1_amd64.deb ./kgb-archiver_2.3.0-1_amd64.deb`. The packages are for Ubuntu 24.04+ and Debian 13+; on older
   systems build from source. Note: Debian and Ubuntu already have another package called `kgb` (the old
-  KGB Archiver 1.0); our `kgb` 2.3.0 replaces it.
+  KGB Archiver 1.0b4, which also owns `/usr/bin/kgb`), and so did our earlier 2.2.1 package; `kgb-archiver-cli` has
+  `Conflicts: kgb` and `Replaces: kgb`, so `apt` replaces them.
 * **Arch Linux:** `packaging/aur/PKGBUILD` (packages `kgb-archiver-cli` and `kgb-archiver`, not in the AUR yet): copy
   `packaging/aur` and run `makepkg -si` in it.
 * **From source:** needs CMake, a C++17 compiler and the OpenSSL headers (`libssl-dev`). The CPU must be x86-64.
