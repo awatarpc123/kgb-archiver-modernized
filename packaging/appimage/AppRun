@@ -1,0 +1,27 @@
+#!/bin/sh
+# AppRun of the KGB Archiver AppImage.
+#
+#   ./KGB_Archiver-<version>-x86_64.AppImage [files...]        the graphical interface (kgb-archiver)
+#   ./KGB_Archiver-<version>-x86_64.AppImage --cli <arguments>  the command line program (kgb)
+#   ln -s KGB_Archiver-<version>-x86_64.AppImage kgb; ./kgb <arguments>   the same through a link called kgb
+#
+# The AppImage runtime puts the name used to start the program into $ARGV0, so a link called "kgb" starts the command
+# line program; --cli does the same under any name.
+HERE=$(dirname "$(readlink -f "$0")")
+export APPDIR="$HERE"
+
+mode=gui
+case "${ARGV0:-}" in
+	kgb | */kgb | kgb-cli | */kgb-cli) mode=cli ;;
+esac
+if [ "${1:-}" = "--cli" ]; then
+	mode=cli
+	shift
+fi
+
+if [ "$mode" = cli ]; then
+	exec "$HERE/usr/bin/kgb" "$@"
+fi
+
+# the plugin, translation and library paths of the bundled Qt come from usr/bin/qt.conf (written by linuxdeploy-plugin-qt)
+exec "$HERE/usr/bin/kgb-archiver" "$@"

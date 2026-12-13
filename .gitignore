@@ -33,3 +33,8 @@ packaging/aur/src/
 packaging/aur/pkg/
 packaging/aur/*.tar.gz
 __pycache__/
+
+# AppImage (packaging/appimage): the results of the build, never committed
+*.AppImage
+*.zsync
+packaging/appimage/work/
