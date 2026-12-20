@@ -817,6 +817,14 @@ Składniki innych autorów:
 <context>
     <name>Ops</name>
     <message>
+        <source>The files take %1 GB, but only %2 GB are free on the destination disk. Games, films, pictures and archives hardly get any smaller, so the disk may fill up during the compression.
+
+Continue anyway?</source>
+        <translation>Pliki zajmują %1 GB, a na dysku docelowym jest wolne tylko %2 GB. Gry, filmy, zdjęcia i archiwa prawie się nie zmniejszają, więc w trakcie kompresji może zabraknąć miejsca.
+
+Czy mimo to kontynuować?</translation>
+    </message>
+    <message>
         <source>Cannot open the archive %1</source>
         <translation>Nie można otworzyć archiwum %1</translation>
     </message>

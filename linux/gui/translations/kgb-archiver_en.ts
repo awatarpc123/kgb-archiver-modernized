@@ -817,6 +817,14 @@ Third party components:
 <context>
     <name>Ops</name>
     <message>
+        <source>The files take %1 GB, but only %2 GB are free on the destination disk. Games, films, pictures and archives hardly get any smaller, so the disk may fill up during the compression.
+
+Continue anyway?</source>
+        <translation>The files take %1 GB, but only %2 GB are free on the destination disk. Games, films, pictures and archives hardly get any smaller, so the disk may fill up during the compression.
+
+Continue anyway?</translation>
+    </message>
+    <message>
         <source>Cannot open the archive %1</source>
         <translation>Cannot open the archive %1</translation>
     </message>

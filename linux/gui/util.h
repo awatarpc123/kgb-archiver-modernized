@@ -11,7 +11,7 @@
 #include "engine.h"
 
 #ifndef KGB_VERSION
-#define KGB_VERSION "2.3.0"
+#define KGB_VERSION "2.3.2"
 #endif
 
 namespace Util {

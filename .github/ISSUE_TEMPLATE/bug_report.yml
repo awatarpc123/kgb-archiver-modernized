@@ -16,7 +16,7 @@ body:
     attributes:
       label: "Program version / Wersja programu"
       description: "Windows: Help > About. Linux: `kgb --version` or `kgb-archiver --version`."
-      placeholder: "2.3.0"
+      placeholder: "2.3.2"
     validations:
       required: true
   - type: dropdown

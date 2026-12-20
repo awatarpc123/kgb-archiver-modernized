@@ -44,8 +44,8 @@ Wydania dla Windows i Linuksa mają osobne numery (patrz [CHANGELOG.md](CHANGELO
 |---|---|---|
 | **Windows 10/11, 64-bitowy** | [`KGB-Archiver-2.3.1-x64.msi`](https://github.com/awatarpc123/kgb-archiver-modernized/releases/download/v2.3.1/KGB-Archiver-2.3.1-x64.msi) | [wydanie v2.3.1](https://github.com/awatarpc123/kgb-archiver-modernized/releases/tag/v2.3.1) (x64 bez modułu samorozpakowującego algorytmu 0, patrz opis wydania); wymaga [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) i [VC++ Redistributable](https://aka.ms/vs/17/release/vc_redist.x64.exe) |
 | Windows, 32-bitowy | [`KGB-Archiver-2.3.1-x86.msi`](https://github.com/awatarpc123/kgb-archiver-modernized/releases/download/v2.3.1/KGB-Archiver-2.3.1-x86.msi) | jak wyżej, wersje x86 obu składników |
-| **Linux, dowolna dystrybucja (x86-64)** | [`KGB_Archiver-2.3.0-x86_64.AppImage`](https://github.com/awatarpc123/kgb-archiver-modernized/releases/download/v2.3.0/KGB_Archiver-2.3.0-x86_64.AppImage) | jeden plik, bez instalacji: `chmod +x KGB_Archiver-2.3.0-x86_64.AppImage`, potem `./KGB_Archiver-2.3.0-x86_64.AppImage`; wiersz poleceń: `--cli`. Działa na dystrybucjach z glibc 2.30+ (Ubuntu 20.04+, Debian 11+, Fedora 36+, openSUSE Leap 15.5+) |
-| Ubuntu 24.04+, Debian 13+ | [`kgb-archiver-cli_2.3.0-1_amd64.deb`](https://github.com/awatarpc123/kgb-archiver-modernized/releases/download/v2.3.0/kgb-archiver-cli_2.3.0-1_amd64.deb) i [`kgb-archiver_2.3.0-1_amd64.deb`](https://github.com/awatarpc123/kgb-archiver-modernized/releases/download/v2.3.0/kgb-archiver_2.3.0-1_amd64.deb) | [wydanie v2.3.0](https://github.com/awatarpc123/kgb-archiver-modernized/releases/tag/v2.3.0); `sudo apt install ./kgb-archiver-cli_2.3.0-1_amd64.deb ./kgb-archiver_2.3.0-1_amd64.deb` |
+| **Linux, dowolna dystrybucja (x86-64)** | [`KGB_Archiver-2.3.2-x86_64.AppImage`](https://github.com/awatarpc123/kgb-archiver-modernized/releases/download/v2.3.2/KGB_Archiver-2.3.2-x86_64.AppImage) | jeden plik, bez instalacji: `chmod +x KGB_Archiver-2.3.2-x86_64.AppImage`, potem `./KGB_Archiver-2.3.2-x86_64.AppImage`; wiersz poleceń: `--cli`. Działa na dystrybucjach z glibc 2.30+ (Ubuntu 20.04+, Debian 11+, Fedora 36+, openSUSE Leap 15.5+) |
+| Ubuntu 24.04+, Debian 13+ | [`kgb-archiver-cli_2.3.2-1_amd64.deb`](https://github.com/awatarpc123/kgb-archiver-modernized/releases/download/v2.3.2/kgb-archiver-cli_2.3.2-1_amd64.deb) i [`kgb-archiver_2.3.2-1_amd64.deb`](https://github.com/awatarpc123/kgb-archiver-modernized/releases/download/v2.3.2/kgb-archiver_2.3.2-1_amd64.deb) | [wydanie v2.3.2](https://github.com/awatarpc123/kgb-archiver-modernized/releases/tag/v2.3.2); `sudo apt install ./kgb-archiver-cli_2.3.2-1_amd64.deb ./kgb-archiver_2.3.2-1_amd64.deb` |
 | Arch Linux | [`packaging/aur/PKGBUILD`](packaging/aur/PKGBUILD) | `makepkg -si` w skopiowanym katalogu (jeszcze nie ma w AUR) |
 | Ze źródeł | [Budowanie ze źródeł](#budowanie-ze-źródeł) | Windows (Visual Studio 2026) lub Linux (CMake) |
 
@@ -168,10 +168,10 @@ dla Windows. Archiwa samorozpakowujące (`-s`), ZIP, wymazywanie plików i wył�
 tylko na Windows; `kgb -s` kończy się komunikatem o błędzie.
 
 * **AppImage:** jeden plik dla większości dystrybucji x86-64: pobierz, `chmod +x`, uruchom. Jeśli system nie ma FUSE,
-  uruchom z opcją `--appimage-extract-and-run`. Wiersz poleceń: `./KGB_Archiver-2.3.0-x86_64.AppImage --cli ...`.
-* **Debian, Ubuntu:** z zakładki [Releases](https://github.com/awatarpc123/kgb-archiver-modernized/releases) pobierz `kgb-archiver-cli_2.3.0-1_amd64.deb` (wiersz poleceń, bez Qt)
-  i/lub `kgb-archiver_2.3.0-1_amd64.deb` (interfejs graficzny z integracją z pulpitem) i zainstaluj oba:
-  `sudo apt install ./kgb-archiver-cli_2.3.0-1_amd64.deb ./kgb-archiver_2.3.0-1_amd64.deb`. Paczki są dla Ubuntu 24.04+ i Debiana 13+; na starszych
+  uruchom z opcją `--appimage-extract-and-run`. Wiersz poleceń: `./KGB_Archiver-2.3.2-x86_64.AppImage --cli ...`.
+* **Debian, Ubuntu:** z zakładki [Releases](https://github.com/awatarpc123/kgb-archiver-modernized/releases) pobierz `kgb-archiver-cli_2.3.2-1_amd64.deb` (wiersz poleceń, bez Qt)
+  i/lub `kgb-archiver_2.3.2-1_amd64.deb` (interfejs graficzny z integracją z pulpitem) i zainstaluj oba:
+  `sudo apt install ./kgb-archiver-cli_2.3.2-1_amd64.deb ./kgb-archiver_2.3.2-1_amd64.deb`. Paczki są dla Ubuntu 24.04+ i Debiana 13+; na starszych
   systemach zbuduj program ze źródeł. Uwaga: w Debianie i Ubuntu istnieje już inny pakiet o nazwie `kgb`
   (stary KGB Archiver 1.0b4, też z `/usr/bin/kgb`) i nasz wcześniejszy pakiet `kgb` 2.2.1; `kgb-archiver-cli` ma
   `Conflicts: kgb` i `Replaces: kgb`, więc `apt` je zastąpi.
@@ -283,7 +283,7 @@ i oznaczenie „nieoficjalny” mają to wyraźnie odróżniać. Błędy tej wer
 
 AppImage używa statycznego środowiska uruchomieniowego, więc nie potrzebuje biblioteki `libfuse2`, ale system musi obsługiwać FUSE
 (`/dev/fuse` i `fusermount`; brak tego bywa w kontenerach). Bez FUSE uruchom
-`./KGB_Archiver-2.3.0-x86_64.AppImage --appimage-extract-and-run`. Plik musi mieć uprawnienie do wykonywania (`chmod +x`).
+`./KGB_Archiver-2.3.2-x86_64.AppImage --appimage-extract-and-run`. Plik musi mieć uprawnienie do wykonywania (`chmod +x`).
 </details>
 
 ### Licencja i autorzy
@@ -324,8 +324,8 @@ Windows and Linux releases have separate version numbers (see [CHANGELOG.md](CHA
 |---|---|---|
 | **Windows 10/11, 64-bit** | [`KGB-Archiver-2.3.1-x64.msi`](https://github.com/awatarpc123/kgb-archiver-modernized/releases/download/v2.3.1/KGB-Archiver-2.3.1-x64.msi) | [release v2.3.1](https://github.com/awatarpc123/kgb-archiver-modernized/releases/tag/v2.3.1) (x64 lacks the self-extracting module of algorithm 0, see the release notes); needs the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) and the [VC++ Redistributable](https://aka.ms/vs/17/release/vc_redist.x64.exe) |
 | Windows, 32-bit | [`KGB-Archiver-2.3.1-x86.msi`](https://github.com/awatarpc123/kgb-archiver-modernized/releases/download/v2.3.1/KGB-Archiver-2.3.1-x86.msi) | same, x86 versions of both components |
-| **Linux, any distribution (x86-64)** | [`KGB_Archiver-2.3.0-x86_64.AppImage`](https://github.com/awatarpc123/kgb-archiver-modernized/releases/download/v2.3.0/KGB_Archiver-2.3.0-x86_64.AppImage) | one file, no installation: `chmod +x KGB_Archiver-2.3.0-x86_64.AppImage`, then `./KGB_Archiver-2.3.0-x86_64.AppImage`; command line: `--cli`. Runs on distributions with glibc 2.30+ (Ubuntu 20.04+, Debian 11+, Fedora 36+, openSUSE Leap 15.5+) |
-| Ubuntu 24.04+, Debian 13+ | [`kgb-archiver-cli_2.3.0-1_amd64.deb`](https://github.com/awatarpc123/kgb-archiver-modernized/releases/download/v2.3.0/kgb-archiver-cli_2.3.0-1_amd64.deb) and [`kgb-archiver_2.3.0-1_amd64.deb`](https://github.com/awatarpc123/kgb-archiver-modernized/releases/download/v2.3.0/kgb-archiver_2.3.0-1_amd64.deb) | [release v2.3.0](https://github.com/awatarpc123/kgb-archiver-modernized/releases/tag/v2.3.0); `sudo apt install ./kgb-archiver-cli_2.3.0-1_amd64.deb ./kgb-archiver_2.3.0-1_amd64.deb` |
+| **Linux, any distribution (x86-64)** | [`KGB_Archiver-2.3.2-x86_64.AppImage`](https://github.com/awatarpc123/kgb-archiver-modernized/releases/download/v2.3.2/KGB_Archiver-2.3.2-x86_64.AppImage) | one file, no installation: `chmod +x KGB_Archiver-2.3.2-x86_64.AppImage`, then `./KGB_Archiver-2.3.2-x86_64.AppImage`; command line: `--cli`. Runs on distributions with glibc 2.30+ (Ubuntu 20.04+, Debian 11+, Fedora 36+, openSUSE Leap 15.5+) |
+| Ubuntu 24.04+, Debian 13+ | [`kgb-archiver-cli_2.3.2-1_amd64.deb`](https://github.com/awatarpc123/kgb-archiver-modernized/releases/download/v2.3.2/kgb-archiver-cli_2.3.2-1_amd64.deb) and [`kgb-archiver_2.3.2-1_amd64.deb`](https://github.com/awatarpc123/kgb-archiver-modernized/releases/download/v2.3.2/kgb-archiver_2.3.2-1_amd64.deb) | [release v2.3.2](https://github.com/awatarpc123/kgb-archiver-modernized/releases/tag/v2.3.2); `sudo apt install ./kgb-archiver-cli_2.3.2-1_amd64.deb ./kgb-archiver_2.3.2-1_amd64.deb` |
 | Arch Linux | [`packaging/aur/PKGBUILD`](packaging/aur/PKGBUILD) | `makepkg -si` in a copy of the directory (not in the AUR yet) |
 | From source | [Building from source](#building-from-source) | Windows (Visual Studio 2026) or Linux (CMake) |
 
@@ -449,11 +449,11 @@ windows, light and dark theme, Polish and English. Both read and write KGB2 (alg
 shutting the computer down after an operation exist only on Windows; `kgb -s` stops with an error message.
 
 * **AppImage:** one file for most x86-64 distributions: download, `chmod +x`, run. If the system has no FUSE, run it
-  with `--appimage-extract-and-run`. Command line: `./KGB_Archiver-2.3.0-x86_64.AppImage --cli ...`.
-* **Debian, Ubuntu:** download `kgb-archiver-cli_2.3.0-1_amd64.deb` (command line, no Qt) and/or
-  `kgb-archiver_2.3.0-1_amd64.deb` (graphical interface with the desktop integration) from
+  with `--appimage-extract-and-run`. Command line: `./KGB_Archiver-2.3.2-x86_64.AppImage --cli ...`.
+* **Debian, Ubuntu:** download `kgb-archiver-cli_2.3.2-1_amd64.deb` (command line, no Qt) and/or
+  `kgb-archiver_2.3.2-1_amd64.deb` (graphical interface with the desktop integration) from
   [Releases](https://github.com/awatarpc123/kgb-archiver-modernized/releases) and install both:
-  `sudo apt install ./kgb-archiver-cli_2.3.0-1_amd64.deb ./kgb-archiver_2.3.0-1_amd64.deb`. The packages are for Ubuntu 24.04+ and Debian 13+; on older
+  `sudo apt install ./kgb-archiver-cli_2.3.2-1_amd64.deb ./kgb-archiver_2.3.2-1_amd64.deb`. The packages are for Ubuntu 24.04+ and Debian 13+; on older
   systems build from source. Note: Debian and Ubuntu already have another package called `kgb` (the old
   KGB Archiver 1.0b4, which also owns `/usr/bin/kgb`), and so did our earlier 2.2.1 package; `kgb-archiver-cli` has
   `Conflicts: kgb` and `Replaces: kgb`, so `apt` replaces them.
@@ -568,7 +568,7 @@ further, and the word "Modernized" and the "unofficial" label are there to tell 
 
 The AppImage uses the static runtime, so it does not need the `libfuse2` library, but the system must support FUSE
 (`/dev/fuse` and `fusermount`; often missing in containers). Without FUSE run
-`./KGB_Archiver-2.3.0-x86_64.AppImage --appimage-extract-and-run`. The file must be executable (`chmod +x`).
+`./KGB_Archiver-2.3.2-x86_64.AppImage --appimage-extract-and-run`. The file must be executable (`chmod +x`).
 </details>
 
 ### License and credits

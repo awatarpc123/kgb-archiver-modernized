@@ -12,7 +12,7 @@
 # linked into the executable (see codecs/*.cpp).
 cmake_minimum_required(VERSION 3.16)
 if(NOT PROJECT_NAME)
-  project(kgb VERSION 2.3.0 LANGUAGES C CXX)
+  project(kgb VERSION 2.3.2 LANGUAGES C CXX)
 endif()
 
 include(GNUInstallDirs)

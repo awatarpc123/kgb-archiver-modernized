@@ -66,6 +66,11 @@
     <control>keyboard</control>
   </supports>
   <releases>
+    <release version="2.3.2" date="2026-12-20">
+      <description>
+        <p>Zstandard uses all the threads the memory allows; a question before compressing when the files are larger than the free space.</p>
+      </description>
+    </release>
     <release version="2.3.0" date="2026-12-13">
       <description>
         <p>New: the graphical interface for Linux (Qt 6), desktop integration (Dolphin, GNOME Files), Polish and English translation.</p>

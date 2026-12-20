@@ -13,6 +13,7 @@
 #include <QProcess>
 #include <QPushButton>
 #include <QRadioButton>
+#include <QStorageInfo>
 #include <QTemporaryDir>
 #include <QTimer>
 #include <random>
@@ -555,6 +556,33 @@ private slots:
         int rc = Ops::create(nullptr, s, true, false);
         QVERIFY(rc == ErrCancelled);
         QVERIFY(!QFileInfo::exists(arch));
+    }
+
+    // input larger than the free space: the question comes first, "No" is the default and nothing is written
+    void freeSpaceQuestion()
+    {
+        const QString dir = fresh("freespace");
+        QFile huge(dir + "/huge.bin");
+        QVERIFY(huge.open(QIODevice::WriteOnly));
+        const qint64 size = QStorageInfo(dir).bytesAvailable() + (qint64(20) << 30);
+        if (!huge.resize(size))		// a sparse file, takes no space
+            QSKIP("the file system cannot make a sparse file this large");
+        huge.close();
+        JobSpec s;
+        s.kind = JobSpec::Create;
+        s.archive = (dir + "/h.kgb").toStdString();
+        s.inputs = {huge.fileName().toStdString()};
+        bool asked = false;
+        later([&asked]() {
+            auto *box = qobject_cast<QMessageBox *>(waitModal());
+            QVERIFY(box);
+            asked = box->text().contains(QStringLiteral("free"));
+            QVERIFY(box->defaultButton() == box->button(QMessageBox::No));
+            box->button(QMessageBox::No)->click();
+        });
+        QCOMPARE(Ops::create(nullptr, s, true, false), int(ErrCancelled));
+        QVERIFY(asked);
+        QVERIFY(!QFileInfo::exists(dir + "/h.kgb"));
     }
 
     // ---- what happens with files that exist ----

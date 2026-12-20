@@ -5,9 +5,11 @@
 #include <QCoreApplication>
 #include <QDesktopServices>
 #include <QDir>
+#include <QDirIterator>
 #include <QFile>
 #include <QFileInfo>
 #include <QMessageBox>
+#include <QStorageInfo>
 #include <QUrl>
 
 namespace Ops {
@@ -78,8 +80,39 @@ OpenResult open(QWidget *parent, const QString &path, OpenedArchive &out, const 
     }
 }
 
+// The size of the archive is not known in advance: when the input is larger than the free space, ask before
+// compressing for hours. false = do not start.
+static bool confirmFreeSpace(QWidget *parent, const kgbeng::JobSpec &spec)
+{
+    quint64 total = 0;
+    for (const std::string &in : spec.inputs) {
+        QFileInfo fi(QFile::decodeName(in.c_str()));
+        if (fi.isSymLink())
+            continue;
+        if (!fi.isDir()) {
+            total += quint64(fi.size());
+            continue;
+        }
+        QDirIterator it(fi.filePath(), QDir::Files | QDir::Hidden | QDir::System | QDir::NoSymLinks, QDirIterator::Subdirectories);
+        while (it.hasNext()) {
+            it.next();
+            total += quint64(it.fileInfo().size());
+        }
+    }
+    QStorageInfo disk(QFileInfo(QFile::decodeName(spec.archive.c_str())).absolutePath());
+    if (!disk.isValid() || disk.bytesAvailable() < 0 || total <= quint64(disk.bytesAvailable()))
+        return true;
+    const double GB = 1073741824.0;
+    const QString text = QCoreApplication::translate("Ops",
+        "The files take %1 GB, but only %2 GB are free on the destination disk. Games, films, pictures and archives hardly get any smaller, so the disk may fill up during the compression.\n\nContinue anyway?")
+        .arg(total / GB, 0, 'f', 1).arg(disk.bytesAvailable() / GB, 0, 'f', 1);
+    return QMessageBox::warning(parent, QStringLiteral("KGB Archiver"), text, QMessageBox::Yes | QMessageBox::No, QMessageBox::No) == QMessageBox::Yes;
+}
+
 int create(QWidget *parent, const kgbeng::JobSpec &spec, bool autoClose, bool showAfter)
 {
+    if (!confirmFreeSpace(parent, spec))
+        return kgbeng::ErrCancelled;
     ProgressDialog pd(spec, parent);
     pd.setAutoClose(autoClose);
     if (!pd.startJob()) {

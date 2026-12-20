@@ -4,14 +4,25 @@ All notable changes to this fork of KGB Archiver 2 are listed here. The format f
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the version numbers follow the releases on
 [GitHub](https://github.com/awatarpc123/kgb-archiver-modernized/releases).
 
-*Po polsku:* lista zmian w kolejnych wydaniach (po angielsku). Windows: wydania 2.2.0 i 2.3.1 (instalatory MSI); Linux: 2.2.1 (konsola)
-i 2.3.0 (interfejs graficzny, AppImage). Wydania 2.3.0 nie ma w wersji dla Windows: użytkownicy Windows korzystają z 2.3.1.
+*Po polsku:* lista zmian w kolejnych wydaniach (po angielsku). Windows: wydania 2.2.0 i 2.3.1 (instalatory MSI); Linux: 2.2.1 (konsola),
+2.3.0 (interfejs graficzny, AppImage) i 2.3.2 (poprawki). Wydania 2.3.0 nie ma w wersji dla Windows: użytkownicy Windows korzystają z 2.3.1.
 
 This is an unofficial fork, not affiliated with the author of the original program (Tomasz Pawlak). The baseline is
 "KGB Archiver 2 beta 2" (2008); its own history is in [`src/changelog.txt`](src/changelog.txt). No releases between that beta and
 2.2.0 were made by this fork, so there are no entries for versions 2.1.x or earlier.
 
 ## [Unreleased]
+
+## [2.3.2] - 2026-12-20
+
+Linux packages (command line, graphical interface, AppImage). Windows users stay on [2.3.1](#231---2026-12-20).
+
+### Fixed
+- Zstandard uses all the threads the free memory allows (the fix of 2.3.1, now in the Linux packages).
+
+### Added
+- A warning before compressing when the files are larger than the free space on the destination disk: a question in the
+  graphical interface, a printed warning on the command line.
 
 ## [2.3.1] - 2026-12-20
 
@@ -98,7 +109,8 @@ First release of the modernized fork, for Windows.
 ### Fixed
 - Crash of `kgb2compressor` (0xC0000409) on very large inputs.
 
-[Unreleased]: https://github.com/awatarpc123/kgb-archiver-modernized/compare/v2.3.1...HEAD
+[Unreleased]: https://github.com/awatarpc123/kgb-archiver-modernized/compare/v2.3.2...HEAD
+[2.3.2]: https://github.com/awatarpc123/kgb-archiver-modernized/releases/tag/v2.3.2
 [2.3.1]: https://github.com/awatarpc123/kgb-archiver-modernized/releases/tag/v2.3.1
 [2.3.0]: https://github.com/awatarpc123/kgb-archiver-modernized/releases/tag/v2.3.0
 [2.2.1]: https://github.com/awatarpc123/kgb-archiver-modernized/releases/tag/v2.2.1

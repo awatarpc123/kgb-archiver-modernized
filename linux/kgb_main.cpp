@@ -5,13 +5,14 @@
 // is UTF-32 here, see win32_shim.h).
 #include <locale.h>
 #include <signal.h>
+#include <sys/statvfs.h>
 #include <termios.h>
 #include <atomic>
 #include <chrono>
 #include "../src/compress.cpp"
 
 #ifndef KGB_VERSION
-#define KGB_VERSION "2.3.0"
+#define KGB_VERSION "2.3.2"
 #endif
 
 #define HEADER "KGB Archiver 2 console (format v2 and v3), version " KGB_VERSION "\t(c)2005-2007 Tomasz Pawlak\n\n"
@@ -361,6 +362,22 @@ int main(int argc, char **argv){
 				fprintf(stderr, "Skipped: %s\n", U8(cmsi.skippedPaths[i]).c_str());
 			fprintf(stderr, "Nothing to compress\n");
 			return 1;
+		}
+		//the size of the archive is not known in advance: warn (a script must not stop at a question)
+		{
+			unsigned long long total = 0;
+			for(size_t k = 0; k < cmsi.sources.size(); k++)
+				if(!cmsi.sources[k].e.isDir)
+					total += cmsi.sources[k].e.size;
+			std::string::size_type slash = archiveShown.find_last_of('/');
+			std::string folder = slash == std::string::npos ? std::string(".") : archiveShown.substr(0, slash + 1);
+			struct statvfs fs;
+			if(statvfs(folder.c_str(), &fs) == 0){
+				unsigned long long avail = (unsigned long long)fs.f_bavail * fs.f_frsize;
+				if(avail < total)
+					fprintf(stderr, "Warning: the input takes %.1f GB, only %.1f GB are free on the destination disk.\n",
+						total / 1073741824.0, avail / 1073741824.0);
+			}
 		}
 		auto t0 = std::chrono::steady_clock::now();
 		DWORD exitCode = runJob(&createArchive, &cmsi, "Creating", archiveShown);
