@@ -5,14 +5,14 @@
 #   kgb-archiver       the Qt 6 graphical interface "kgb-archiver" with the desktop integration
 pkgbase=kgb-archiver
 pkgname=('kgb-archiver-cli' 'kgb-archiver')
-pkgver=2.3.0
+pkgver=2.3.2
 pkgrel=1
 arch=('x86_64')
 url='https://github.com/awatarpc123/kgb-archiver-modernized'
 license=('GPL-2.0-or-later')
 makedepends=('cmake' 'qt6-base' 'qt6-svg' 'qt6-tools' 'openssl')
 source=("$pkgbase-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('caafa9284210159314bd9ce4aeb484c0b7b36be55d4a8709a2d748452b547aa8')
+sha256sums=('5ba5e4a60795c86426cec8d89e42d018cdaa5d393c34b552d0208620b9e85bd0')
 
 _srcdir="kgb-archiver-modernized-$pkgver"
 
