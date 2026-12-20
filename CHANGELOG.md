@@ -13,6 +13,17 @@ This is an unofficial fork, not affiliated with the author of the original progr
 
 ## [Unreleased]
 
+### Fixed
+- Zstandard used a single thread on many computers: the memory per thread was estimated for 64 MiB blocks (642 MB at the
+  highest mode) instead of the real block size (66 MB with the default 4 MiB blocks).
+- Windows: minimizing the progress window hid it in the notification area. It now stays on the taskbar (except in the
+  "run in background" mode).
+
+### Added
+- Windows: a question before compressing when the files are larger than the free space on the destination disk, or when a
+  self extracting archive could exceed 4 GB (the console prints a warning). A self extracting KGB3 archive that reaches
+  4 GB is stopped and deleted, because Windows could not start it.
+
 ### Added
 - Documentation: screenshots (Polish and English), a reproducible benchmark ([`doc/benchmark`](doc/benchmark)), this changelog,
   GitHub issue and pull request templates, a rewritten README.

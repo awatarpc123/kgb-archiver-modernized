@@ -55,6 +55,16 @@ namespace KgbUi {
 		}
 		static void Box(String ^text){ Box(text, L""); }
 
+		//a warning the user may override; "No" is the default, off-screen the answer is always "No"
+		static bool Ask(String ^text, String ^caption){
+			if(Offscreen){
+				Console::Error->WriteLine(caption + L": " + text);
+				return false;
+			}
+			return MessageBox::Show(text, caption, MessageBoxButtons::YesNo, MessageBoxIcon::Warning,
+				MessageBoxDefaultButton::Button2) == DialogResult::Yes;
+		}
+
 		static int S(int v){ return (int)Math::Round(v * Dpi / 96.0); }
 		static COLORREF Ref(Color c){ return RGB(c.R, c.G, c.B); }
 	};

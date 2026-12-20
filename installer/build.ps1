@@ -32,7 +32,7 @@ $sdk = 'C:\Program Files (x86)\Windows Kits\10\bin\10.0.26100.0\x64'
 $makeappx = Join-Path $sdk 'makeappx.exe'
 $signtool = Join-Path $sdk 'signtool.exe'
 
-$version = '2.2.0'
+$version = '2.3.1'
 $msixVersion = "$version.0"
 $publisher = 'CN=KGB Archiver 2 Dev'
 $pfx = Join-Path $repo 'tools\kgb-dev-signing.pfx'

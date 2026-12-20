@@ -241,4 +241,17 @@ Czas dekompresji:	{1}</value>
   <data name="TitleTest" xml:space="preserve">
     <value>testowanie</value>
   </data>
+  <data name="WarnSfxSize" xml:space="preserve">
+    <value>Pliki zajmują {0} GB. Windows nie uruchomi programu (.exe) większego niż 4 GB, więc archiwum samorozpakowujące może być bezużyteczne. Wyłącz opcję samorozpakowania, aby utworzyć zwykłe archiwum .kgb.
+
+Czy mimo to kontynuować?</value>
+  </data>
+  <data name="WarnDiskSpace" xml:space="preserve">
+    <value>Pliki zajmują {0} GB, a na dysku docelowym jest wolne tylko {1} GB. Gry, filmy, zdjęcia i archiwa prawie się nie zmniejszają, więc w trakcie kompresji może zabraknąć miejsca.
+
+Czy mimo to kontynuować?</value>
+  </data>
+  <data name="V3SfxTooBig" xml:space="preserve">
+    <value>Archiwum samorozpakowujące byłoby większe niż 4 GB, a Windows nie uruchomi takiego programu. Niedokończony plik usunięto. Utwórz zwykłe archiwum .kgb.</value>
+  </data>
 </root>

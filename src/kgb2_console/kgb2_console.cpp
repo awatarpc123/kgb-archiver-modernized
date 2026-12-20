@@ -92,6 +92,7 @@ int reportError(DWORD exitCode){
 		case KGB_ERROR_INCOMPLETE: wprintf(L"\rThe archive is incomplete.      \n"); break;
 		case KGB_ERROR_BAD_ARGS: wprintf(L"\rInvalid arguments.      \n"); break;
 		case KGB_ERROR_SFX_NOT_FOUND: wprintf(L"\rSFX module (stub) not found!      \n"); break;
+		case KGB_ERROR_SFX_TOO_BIG: wprintf(L"\rThe self extracting archive would exceed 4 GB and Windows could not start it. Create it without -s.      \n"); break;
 		default: wprintf(L"\rUndefinied error, code: %d                         \n", exitCode); break;
 	}
 	if(!d.empty())
@@ -247,6 +248,24 @@ int _tmain(int argc, _TCHAR* argv[])
 			return 1;
 		}
 		wprintf(L"Creating archive %s (%s, format %s)...", cmsi.archiveName.c_str(), algoName(cmsi.algorithm), v3 ? L"KGB3" : L"KGB2");
+		//the size of the archive is not known in advance: warn (a script must not stop at a question)
+		{
+			unsigned long long total = 0;
+			for(size_t k = 0; k < cmsi.sources.size(); k++)
+				if(!cmsi.sources[k].e.isDir)
+					total += cmsi.sources[k].e.size;
+			for(size_t k = 0; k < cmsi.files.size(); k++)
+				if(!(cmsi.files[k].attrib & _A_SUBDIR))
+					total += (unsigned long long)cmsi.files[k].size;
+			std::wstring folder = cmsi.archiveName;
+			std::wstring::size_type slash = folder.find_last_of(L"\\/");
+			folder = slash == std::wstring::npos ? std::wstring(L".\\") : folder.substr(0, slash + 1);
+			ULARGE_INTEGER avail;
+			if(GetDiskFreeSpaceExW(folder.c_str(), &avail, NULL, NULL) && avail.QuadPart < total)
+				wprintf(L"\nWarning: the input takes %.1f GB, only %.1f GB are free on the destination disk.\n", total / 1073741824.0, avail.QuadPart / 1073741824.0);
+			if(cmsi.sfx && total >= (1ULL << 32))
+				wprintf(L"\nWarning: Windows cannot start a program larger than 4 GB, the self extracting archive may be useless (create it without -s).\n");
+		}
 		hThread = CreateThread(NULL, NULL, &createArchive, &cmsi, NULL, NULL);
 		benchmark = clock();
 		bool threadsShown = false;

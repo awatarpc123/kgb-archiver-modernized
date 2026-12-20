@@ -70,17 +70,16 @@ static int64_t unixFromFileTime(uint64_t ft){
 // memory estimates
 //---------------------------------------------------------------------------------------------------------------
 
-int blockModelMB(int algorithm, int level){
+int blockModelMB(int algorithm, int level, int blockMiB){
 	static const int paq7[10] = {31, 33, 36, 44, 59, 90, 152, 283, 546, 1072};
 	static const int paq8[10] = {43, 51, 66, 142, 248, 460, 884, 1732, 1732, 1732};
-	static const int zstd[10] = {1, 2, 4, 7, 13, 49, 65, 49, 82, 642};
 	if(level < 0) level = 0;
 	if(level > 9) level = 9;
-	return algorithm == 7 ? paq7[level] : (algorithm == 8 ? paq8[level] : zstd[level]);
+	return algorithm == 7 ? paq7[level] : (algorithm == 8 ? paq8[level] : (int)kgbZstdModelMB(level, blockMiB));
 }
 
 unsigned threadMB(int algorithm, int level, int blockMiB){
-	return (unsigned)blockModelMB(algorithm, level) + 2u * (unsigned)blockMiB;
+	return (unsigned)blockModelMB(algorithm, level, blockMiB) + 2u * (unsigned)blockMiB;
 }
 
 unsigned legacyMB(int algorithm, int level){

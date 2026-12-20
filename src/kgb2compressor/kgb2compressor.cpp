@@ -33,6 +33,34 @@ static int parseInt(String ^s){
 	return r;
 }
 
+//Before compressing: warns about the two things that would only show up hours later. false = do not start.
+//The size of the archive is not known in advance, so both are questions, not errors.
+static bool confirmCompression(compressInfo &cmsi){
+	unsigned long long total = 0;
+	for(size_t k = 0; k < cmsi.sources.size(); k++)
+		if(!cmsi.sources[k].e.isDir)
+			total += cmsi.sources[k].e.size;
+	for(size_t k = 0; k < cmsi.files.size(); k++)
+		if(!(cmsi.files[k].attrib & _A_SUBDIR))
+			total += (unsigned long long)cmsi.files[k].size;
+	const double GB = 1073741824.0;
+
+	if(cmsi.sfx && total >= (1ULL << 32)){
+		if(!KgbUi::Pal::Ask(String::Format(getString("WarnSfxSize"), (total / GB).ToString("F1")), L"KGB Archiver 2"))
+			return false;
+	}
+
+	std::wstring folder = cmsi.archiveName;
+	std::wstring::size_type slash = folder.find_last_of(L"\\/");
+	folder = slash == std::wstring::npos ? std::wstring(L".\\") : folder.substr(0, slash + 1);
+	ULARGE_INTEGER avail;
+	if(GetDiskFreeSpaceExW(folder.c_str(), &avail, NULL, NULL) && avail.QuadPart < total){
+		if(!KgbUi::Pal::Ask(String::Format(getString("WarnDiskSpace"), (total / GB).ToString("F1"), (avail.QuadPart / GB).ToString("F1")), L"KGB Archiver 2"))
+			return false;
+	}
+	return true;
+}
+
 //text for the error codes of the KGB3 format (+ details from the engine)
 static String ^v3ErrorText(DWORD code){
 	const char *key = NULL;
@@ -46,6 +74,7 @@ static String ^v3ErrorText(DWORD code){
 		case KGB_ERROR_IO: key = "V3IoError"; break;
 		case KGB_ERROR_INCOMPLETE: key = "V3Incomplete"; break;
 		case KGB_ERROR_BAD_ARGS: key = "V3BadArgs"; break;
+		case KGB_ERROR_SFX_TOO_BIG: key = "V3SfxTooBig"; break;
 		default: return nullptr;
 	}
 	String ^t = getString(gcnew String(key));
@@ -651,6 +680,9 @@ int main(cli::array<System::String ^> ^args)
 
 	//MessageBox::Show(gcnew String(passwd));
 
+	if(mode == 0 && !confirmCompression(cmsi))
+		return 0;
+
 	Form1 ^fMain = gcnew Form1;
 	Form1 ^fMain2;
 	HANDLE hThread;
@@ -697,6 +729,7 @@ int main(cli::array<System::String ^> ^args)
 		}
 	}
 
+	fMain->hideToTray = runBackground;
 	stats->fMain = fMain;
 	stats->hThread = &hThread;
 	stats->mode = mode;

@@ -1319,6 +1319,8 @@ inline DWORD createArchive3(compressInfo &ci){
 
 	//threads
 	unsigned long long mem = api.memory(v.mode);
+	if(v.algorithm == 9)	//depends on the block size, the module only knows the worst case
+		mem = (unsigned long long)kgbZstdModelMB(v.mode, mib) << 20;
 	if(mem == 0)
 		mem = 64ULL << 20;
 	unsigned long long perThread = mem + 2ULL * v.blockSize;
@@ -1459,6 +1461,12 @@ inline DWORD createArchive3(compressInfo &ci){
 		Kgb3Slot *s = &P.slots[(size_t)(idx % P.S)];
 		if(idx >= KGB3_UNIT_BLOCK){
 			P.fail(KGB_ERROR_BAD_ARGS, L"too many blocks");
+			break;
+		}
+		//Windows cannot start a program of 4 GiB or more: stop instead of writing for hours a file nobody can open
+		//(the margin is for the block index and the file table that follow the blocks)
+		if(ci.sfx && pos + s->resLen > (1ULL << 32) - (16ULL << 20)){
+			P.fail(KGB_ERROR_SFX_TOO_BIG, L"");
 			break;
 		}
 		if(!kgb3WriteAll(out, s->res, s->resLen)){
@@ -1735,6 +1743,8 @@ inline DWORD kgb3Extract(compressInfo &ci, bool testOnly){
 		return (DWORD)KGB_ERROR_BLOCK_DLL;
 
 	unsigned long long mem = api.memory(v.mode);
+	if(v.algorithm == 9)
+		mem = (unsigned long long)kgbZstdModelMB(v.mode, v.blockSize >> 20) << 20;
 	if(mem == 0) mem = 64ULL << 20;
 	unsigned long long perThread = mem + 2ULL * v.blockSize;
 	unsigned threads;

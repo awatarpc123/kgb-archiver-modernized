@@ -117,7 +117,7 @@ private:
 };
 
 // memory estimates in MB (the numbers of src/KGB Archiver 2 .net/kgbmem.h and newArchive.h)
-int blockModelMB(int algorithm, int level);
+int blockModelMB(int algorithm, int level, int blockMiB);
 unsigned threadMB(int algorithm, int level, int blockMiB);
 // memory of the legacy format (KGB2) of an algorithm / level
 unsigned legacyMB(int algorithm, int level);

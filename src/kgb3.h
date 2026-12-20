@@ -18,6 +18,7 @@
 #include <string>
 #include <vector>
 #include "common/kgb_block_api.h"
+#include "common/kgb_zstd_mem.h"
 
 #ifdef _WIN32
 #pragma comment(lib, "bcrypt.lib")
@@ -65,6 +66,7 @@ typedef char16_t kgb_u16;
 #define KGB_ERROR_IO -37				//read/write error (details in kgbDetail())
 #define KGB_ERROR_INCOMPLETE -38		//archive was not finished (interrupted compression)
 #define KGB_ERROR_BAD_ARGS -39
+#define KGB_ERROR_SFX_TOO_BIG -40	//a self extracting archive would exceed the 4 GiB limit of Windows programs
 
 //last error text of the engine (set by the thread that detected the problem, read by the front ends)
 inline std::wstring& kgbDetail(){ static std::wstring s; return s; }

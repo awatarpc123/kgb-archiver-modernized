@@ -241,4 +241,17 @@ Decompression time:	{1}</value>
   <data name="TitleTest" xml:space="preserve">
     <value>testing</value>
   </data>
+  <data name="WarnSfxSize" xml:space="preserve">
+    <value>The files take {0} GB. Windows cannot start a program (.exe) larger than 4 GB, so a self extracting archive may be useless. Turn off the self extracting option to create a normal .kgb archive.
+
+Continue anyway?</value>
+  </data>
+  <data name="WarnDiskSpace" xml:space="preserve">
+    <value>The files take {0} GB, but only {1} GB are free on the destination disk. Games, films, pictures and archives hardly get any smaller, so the disk may fill up during the compression.
+
+Continue anyway?</value>
+  </data>
+  <data name="V3SfxTooBig" xml:space="preserve">
+    <value>The self extracting archive would be larger than 4 GB, and Windows cannot start such a program. The unfinished file was deleted. Create a normal .kgb archive instead.</value>
+  </data>
 </root>

@@ -502,8 +502,10 @@ private: System::Void iTray_MouseMove(System::Object^  sender, System::Windows::
 				 BalloonTipTime = clock();
 			 }
 		 }
+//minimizing leaves the window on the taskbar; only the "run in background" mode (-b) hides it to the tray
+public: bool hideToTray;
 public: System::Void Form1_LocationChanged(System::Object^  sender, System::EventArgs^  e) {
-			 if(this->WindowState == FormWindowState::Minimized){
+			 if(hideToTray && this->WindowState == FormWindowState::Minimized){
 				 //this->DialogResult = System::Windows::Forms::DialogResult::None;
 				 //this->WindowState = FormWindowState::Normal;
 				 this->Visible = false;
