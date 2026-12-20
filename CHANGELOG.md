@@ -4,14 +4,18 @@ All notable changes to this fork of KGB Archiver 2 are listed here. The format f
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the version numbers follow the releases on
 [GitHub](https://github.com/awatarpc123/kgb-archiver-modernized/releases).
 
-*Po polsku:* lista zmian w kolejnych wydaniach (po angielsku). Windows: wydanie 2.2.0 (instalatory MSI); Linux: 2.2.1 (konsola)
-i 2.3.0 (interfejs graficzny, AppImage). Wydania 2.3.0 nie ma w wersji dla Windows: użytkownicy Windows korzystają z 2.2.0.
+*Po polsku:* lista zmian w kolejnych wydaniach (po angielsku). Windows: wydania 2.2.0 i 2.3.1 (instalatory MSI); Linux: 2.2.1 (konsola)
+i 2.3.0 (interfejs graficzny, AppImage). Wydania 2.3.0 nie ma w wersji dla Windows: użytkownicy Windows korzystają z 2.3.1.
 
 This is an unofficial fork, not affiliated with the author of the original program (Tomasz Pawlak). The baseline is
 "KGB Archiver 2 beta 2" (2008); its own history is in [`src/changelog.txt`](src/changelog.txt). No releases between that beta and
 2.2.0 were made by this fork, so there are no entries for versions 2.1.x or earlier.
 
 ## [Unreleased]
+
+## [2.3.1] - 2026-12-20
+
+Windows installers. The Zstandard thread fix is in the source for Linux too; the Linux packages are still 2.3.0.
 
 ### Fixed
 - Zstandard used a single thread on many computers: the memory per thread was estimated for 64 MiB blocks (642 MB at the
@@ -23,8 +27,8 @@ This is an unofficial fork, not affiliated with the author of the original progr
 - Windows: a question before compressing when the files are larger than the free space on the destination disk, or when a
   self extracting archive could exceed 4 GB (the console prints a warning). A self extracting KGB3 archive that reaches
   4 GB is stopped and deleted, because Windows could not start it.
-
-### Added
+- The x64 installer does not contain `stub0.exe` (self extracting archives of algorithm 0, "no compression"): Microsoft
+  Defender flagged the freshly built file, so it was left out. The x86 installer has it.
 - Documentation: screenshots (Polish and English), a reproducible benchmark ([`doc/benchmark`](doc/benchmark)), this changelog,
   GitHub issue and pull request templates, a rewritten README.
 
@@ -94,7 +98,8 @@ First release of the modernized fork, for Windows.
 ### Fixed
 - Crash of `kgb2compressor` (0xC0000409) on very large inputs.
 
-[Unreleased]: https://github.com/awatarpc123/kgb-archiver-modernized/compare/v2.3.0...HEAD
+[Unreleased]: https://github.com/awatarpc123/kgb-archiver-modernized/compare/v2.3.1...HEAD
+[2.3.1]: https://github.com/awatarpc123/kgb-archiver-modernized/releases/tag/v2.3.1
 [2.3.0]: https://github.com/awatarpc123/kgb-archiver-modernized/releases/tag/v2.3.0
 [2.2.1]: https://github.com/awatarpc123/kgb-archiver-modernized/releases/tag/v2.2.1
 [2.2.0]: https://github.com/awatarpc123/kgb-archiver-modernized/releases/tag/v2.2.0

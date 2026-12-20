@@ -55,7 +55,7 @@ kolejnych buildach deweloperskich oraz zamienić x64 na x86 i odwrotnie) oraz **
 
 * Instalacja per-machine do `C:\Program Files\KGB Archiver 2` (x64) lub `C:\Program Files (x86)\KGB Archiver 2` (x86),
   skrót w menu Start (`KGB Archiver 2`, `KGB Archiver 2 Readme`), wpis w „Aplikacje i funkcje” z ikoną, okno licencji GPL
-  (`src\gpl.rtf`), wybór katalogu. Nazwa produktu `KGB Archiver 2`, wersja `2.2.0`, `UpgradeCode`
+  (`src\gpl.rtf`), wybór katalogu. Nazwa produktu `KGB Archiver 2`, wersja `2.3.1`, `UpgradeCode`
   `{946708D7-6CD3-4507-A10A-BEAD327E4DB3}` (stały), `MajorUpgrade`.
 * Dodatkowe pliki spoza `out\`: `gpl.rtf`, `loading.gif`, `readme.htm`, `kgb.ico`, `zip.ico`
   (GUI używa ich jako `DefaultIcon` skojarzeń).
